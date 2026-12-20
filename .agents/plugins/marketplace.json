@@ -1,0 +1,20 @@
+{
+  "name": "id-inpatient-rounding",
+  "interface": {
+    "displayName": "ID Inpatient Rounding"
+  },
+  "plugins": [
+    {
+      "name": "id-inpatient-rounding",
+      "source": {
+        "source": "local",
+        "path": "./plugin"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

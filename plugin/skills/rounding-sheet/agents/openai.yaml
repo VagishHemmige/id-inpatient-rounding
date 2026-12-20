@@ -1,0 +1,4 @@
+interface:
+  display_name: "ID Rounding Sheet"
+  short_description: "Build or fill the ID daily rounding sheet"
+  default_prompt: "Use $rounding-sheet to make today's ID rounding sheet from my patient list."

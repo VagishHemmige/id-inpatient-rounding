@@ -1,0 +1,5 @@
+{
+  "name": "id-inpatient-rounding",
+  "version": "0.1.0",
+  "description": "Builds the Infectious Diseases daily rounding sheet (Word, three patients per page) and fills it from a patient list."
+}

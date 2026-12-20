@@ -1,0 +1,22 @@
+---
+title: "Patient data"
+---
+
+*Written for version 0.1.0.*
+
+The repository and the plugin contain no patient data, and never should. The sample patients are made up.
+
+A filled sheet is protected health information (PHI). Where it is made decides whether that is allowed:
+
+| Where you fill it | Is it suitable for real patients? |
+|---|---|
+| Microsoft 365 Copilot with its default model, on your work account | Usually, if your hospital has a HIPAA business associate agreement (BAA) with Microsoft. Confirm with IT and compliance. |
+| Other models offered inside Copilot (for example Claude in Copilot) | Not until compliance confirms they are covered, because they may run outside Microsoft's data boundary. |
+| Claude, ChatGPT or Gemini under an enterprise agreement that includes a BAA | Only if your institution has that agreement and approves the use. |
+| A personal Claude, ChatGPT or Gemini account | No. Use these to build or change the template, never to fill it. |
+| The script run on your own work computer | Yes, as far as the script goes: it runs locally and sends nothing anywhere. Store the files as your institution requires. |
+
+Wherever you fill it:
+
+- Keep patient lists and filled sheets out of this repository and any other Git repository. The repository's `.gitignore` blocks common names such as `patients*.json` and every `.docx`, but it is a safety net, not a guarantee.
+- Shred printed sheets as your institution requires.

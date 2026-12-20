@@ -1,0 +1,33 @@
+# Runs on every pull request and push to main:
+#  - the plugin's manifests agree on name and version (.github/scripts/check_versions.py)
+#  - the generator's tests pass, including the layout fingerprint
+#  - the blank template and the fictional sample build
+
+on:
+  pull_request:
+  push:
+    branches: main
+
+name: Check
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Check manifest names and versions
+        run: python3 .github/scripts/check_versions.py
+
+      - name: Run tests
+        run: python3 -m unittest discover tests -v
+
+      - name: Build the blank template and the fictional sample
+        run: |
+          python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out "$RUNNER_TEMP/blank.docx"
+          python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py \
+            --data plugin/skills/rounding-sheet/examples/sample_patients.json --out "$RUNNER_TEMP/sample.docx"

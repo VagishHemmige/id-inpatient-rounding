@@ -1,0 +1,35 @@
+---
+title: "The rounding sheet"
+---
+
+*Written for version 0.1.0.*
+
+## Layout
+
+Each Letter page holds three patient blocks.
+
+| Part | Contents |
+|---|---|
+| Header | Room, name, age and sex, code status, billing level (V2, V3 or G) |
+| Left column | Typed background at 6 pt: one-liner, allergies, 24-hour events, antimicrobials (prior ones struck through), lines and devices |
+| Middle column | Tmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin, lactate, LFTs, drug levels |
+| Right column | Micro and imaging, then recommendations with sign-off, OPAT and clinic follow-up boxes, left for handwriting |
+
+## Filling it
+
+Ask the assistant in plain words, for example "Make today's rounding sheet from this list." It turns your list into a small data file, runs the script, checks for blocks that run over their space, and gives you the Word file. Fields it doesn't have stay blank for handwriting; it doesn't invent values.
+
+![A page filled with made-up sample patients](images/sample-sheet.png){width=70% fig-alt="The same page with three fictional patients filled in: names, vitals, labs in the fishbone diagrams, antimicrobials and micro results, in small type."}
+
+You can also run the script yourself with Python 3.8 or later and nothing else installed:
+
+```bash
+python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out ID_rounding_sheet.docx
+python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --data patients.json --out rounds.docx
+```
+
+The data format is described in [`data-format.md`](https://github.com/VagishHemmige/id-inpatient-rounding/blob/main/plugin/skills/rounding-sheet/references/data-format.md).
+
+## Changing the layout
+
+The script is the source of truth for the layout; the Word file is generated from it. A change such as "imaging gets 8 lines instead of 6" is a one-line edit near the top of `rounding_sheet.py`, made through a pull request. A test holds a fingerprint of the blank layout, so an unintended layout change fails the check.

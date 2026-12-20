@@ -1,0 +1,74 @@
+---
+name: rounding-sheet
+description: Build or fill the Infectious Diseases daily rounding sheet, a Word file with three patient blocks per Letter page. Use when asked for the ID rounding sheet, a blank rounding template, or to fill today's rounding sheets from a patient list, census or notes.
+---
+
+# ID daily rounding sheet
+
+This skill makes the ID consult team's daily rounding sheet as a .docx file.
+Each Letter page holds three patient blocks. The layout lives in
+`scripts/rounding_sheet.py`, which writes the Word file with the Python
+standard library, so the printed sheet comes out the same every time and
+nothing needs installing.
+
+## Before you fill anything: patient data
+
+Fill the sheet with real patient information only when this conversation runs
+on a tool the user's institution covers for protected health information, such
+as one under a HIPAA business associate agreement. If you can't tell, ask
+before you use real data. Never save a filled sheet or a patient data file
+inside this plugin's folder or any Git repository.
+
+## Blank template
+
+```bash
+python3 scripts/rounding_sheet.py --out ID_rounding_sheet.docx
+```
+
+## Filled sheet
+
+1. Turn the user's list or notes into a JSON file that follows
+   [the data format](references/data-format.md). Write it outside any
+   repository, such as the output folder or a temp folder.
+   [The sample](examples/sample_patients.json) shows every field with made-up
+   values.
+2. Keep each field short. The background column fits about 95 characters a
+   line at 6 pt. Use standard abbreviations rather than full sentences.
+3. Run:
+
+   ```bash
+   python3 scripts/rounding_sheet.py --data /path/to/patients.json --out /path/to/rounds_YYYY-MM-DD.docx
+   ```
+
+4. Read any `warning:` lines. For each one, shorten that patient's text and
+   run again, because an overfull block can push the page.
+5. If you can, render the file to PDF or an image and look at it before you
+   hand it over (for example `soffice --headless --convert-to pdf`).
+6. Give the user the .docx.
+
+Patients fill blocks in the order given, three per page. The last page is
+padded with blank blocks for new consults; pass `--no-pad` to skip that.
+
+Don't invent values. A field that isn't in the user's material stays out of
+the JSON, and prints blank for handwriting on rounds.
+
+## What gets filled
+
+- Header: room, name, age, sex (`F` or `M` shows one symbol), code status, and
+  billing level (`V2`, `V3` or `G` is checked).
+- Left column (typed background): one-liner, allergies, 24-hour events,
+  current antimicrobials, prior antimicrobials (printed struck through), and
+  lines or devices.
+- Middle column: Tmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin,
+  lactate, LFTs and drug levels.
+- Right column: micro and imaging.
+- Recs and the sign-off, OPAT and clinic follow-up boxes stay blank for
+  handwriting.
+
+## Changing the layout
+
+The layout constants (blank lines per section, handwriting space, column
+widths) are at the top of `scripts/rounding_sheet.py`. After a change, rebuild
+the blank template, render it, and check that the page still holds three
+blocks. In the repository, a layout change also updates the layout fingerprint
+in `tests/test_rounding_sheet.py`.

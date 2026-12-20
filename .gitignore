@@ -1,0 +1,13 @@
+# Generated files are never committed. The built .docx is attached to each
+# GitHub release by .github/workflows/release.yml.
+*.docx
+*.pdf
+dist/
+
+# Patient data must never enter this repository. Keep real lists outside it.
+patients*.json
+*.patients.json
+rounds*.json
+
+__pycache__/
+.DS_Store

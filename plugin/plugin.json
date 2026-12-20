@@ -1,0 +1,23 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "author": {
+    "name": "Vagish Hemmige"
+  },
+  "license": "MIT",
+  "description": "Builds the Infectious Diseases daily rounding sheet (Word, three patients per page) and fills it from a patient list.",
+  "extensions": {
+    "com.openai": {
+      "interface": {
+        "capabilities": [],
+        "category": "Productivity",
+        "defaultPrompt": "Make today's ID rounding sheet from my patient list.",
+        "developerName": "Vagish Hemmige",
+        "displayName": "ID Inpatient Rounding",
+        "longDescription": "Builds the blank Infectious Diseases daily rounding sheet, or fills one block per patient from a list, three patients per Letter page, with the layout kept exact by a script.",
+        "shortDescription": "ID daily rounding sheets"
+      }
+    }
+  },
+  "name": "id-inpatient-rounding",
+  "version": "0.1.0"
+}

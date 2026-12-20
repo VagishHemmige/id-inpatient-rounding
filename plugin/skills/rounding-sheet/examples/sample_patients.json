@@ -1,0 +1,146 @@
+{
+  "_note": "FICTIONAL SAMPLE DATA. Every name, room and value is made up for testing. Never put real patient data in this repository.",
+  "date": "2026-12-21",
+  "attending": "Dr. Example",
+  "patients": [
+    {
+      "room": "901A",
+      "name": "TESTPATIENT, Alpha",
+      "age": 64,
+      "sex": "M",
+      "code": "Full",
+      "billing": "V3",
+      "one_liner": "64M w/ T2DM, ESRD on HD via R IJ tunneled cath, admitted w/ fever and rigors; MSSA bacteremia HD#3",
+      "allergies": "Penicillin (childhood rash, low risk)",
+      "events": [
+        "Afebrile since yesterday AM",
+        "TTE: no vegetation; TEE scheduled tomorrow"
+      ],
+      "antimicrobials": {
+        "current": [
+          "Cefazolin 2 g IV post-HD TIW, start 12/19, day 3"
+        ],
+        "prior": [
+          "Vancomycin 12/18–12/19"
+        ]
+      },
+      "lines_devices": "R IJ tunneled HD cath, placed 03/2026",
+      "vitals": {
+        "tmax": "38.9",
+        "t": "37.1",
+        "hr": 88,
+        "bp": "132/74",
+        "rr": 16,
+        "o2": "97% RA"
+      },
+      "bmp": {
+        "na": 136,
+        "k": 4.8,
+        "cl": 99,
+        "co2": 24,
+        "bun": 41,
+        "cr": 6.2,
+        "glu": 182
+      },
+      "cbc": {
+        "wbc": 13.4,
+        "hgb": 9.1,
+        "hct": 28,
+        "plt": 214
+      },
+      "labs": {
+        "crp": 112,
+        "esr": 78,
+        "pct": "",
+        "lactate": 1.1,
+        "lfts": "WNL",
+        "levels": ""
+      },
+      "micro": [
+        "12/18 BCx 2/2: MSSA (cefazolin S)",
+        "12/20 BCx x2: PENDING"
+      ],
+      "imaging": [
+        "12/19 TTE: no vegetation, EF 55%"
+      ]
+    },
+    {
+      "room": "903",
+      "name": "SAMPLE, Bravo",
+      "age": 47,
+      "sex": "F",
+      "code": "Full",
+      "billing": "V2",
+      "one_liner": "47F w/ R foot ulcer, consulted for possible osteomyelitis of 1st metatarsal",
+      "allergies": "NKDA",
+      "antimicrobials": {
+        "current": [
+          "Pip-tazo 4.5 g IV q8h ext infusion, start 12/20, day 2"
+        ]
+      },
+      "lines_devices": "PIV x2",
+      "vitals": {
+        "tmax": "37.6",
+        "t": "36.9",
+        "hr": 92,
+        "bp": "128/80",
+        "rr": 18,
+        "o2": "99% RA"
+      },
+      "bmp": {
+        "na": 139,
+        "k": 4.1,
+        "cl": 102,
+        "co2": 26,
+        "bun": 14,
+        "cr": 0.8,
+        "glu": 240
+      },
+      "cbc": {
+        "wbc": 11.2,
+        "hgb": 12.6,
+        "hct": 38,
+        "plt": 310
+      },
+      "labs": {
+        "crp": 64,
+        "esr": 92
+      },
+      "micro": [
+        "12/20 wound swab: GPC in clusters, ID PENDING"
+      ],
+      "imaging": [
+        "12/20 R foot XR: cortical erosion 1st MT head",
+        "MRI R foot: ordered"
+      ]
+    },
+    {
+      "room": "910B",
+      "name": "DEMO, Charlie",
+      "age": 72,
+      "sex": "M",
+      "code": "DNR/DNI",
+      "one_liner": "72M w/ CLL on ibrutinib, febrile neutropenia",
+      "allergies": "Sulfa (hives)",
+      "antimicrobials": {
+        "current": [
+          "Cefepime 2 g IV q8h, start 12/21, day 1"
+        ]
+      },
+      "vitals": {
+        "tmax": "38.3"
+      },
+      "micro": [
+        "12/21 BCx x2: PENDING",
+        "12/21 UCx: PENDING"
+      ]
+    },
+    {
+      "room": "915",
+      "name": "PLACEHOLDER, Delta",
+      "age": 35,
+      "sex": "F",
+      "one_liner": "New consult, not yet seen"
+    }
+  ]
+}

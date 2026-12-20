@@ -1,0 +1,44 @@
+# Builds the sheet from source and attaches it to a GitHub release when a
+# version tag such as v0.1.0 is pushed. Generated .docx files are never
+# committed to the repository; releases are where they live.
+
+on:
+  push:
+    tags: ['v*']
+
+name: Release
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Check manifests and run tests
+        run: |
+          python3 .github/scripts/check_versions.py
+          python3 -m unittest discover tests
+
+      - name: Check the tag matches the plugin version
+        run: |
+          version=$(python3 -c "import json; print(json.load(open('plugin/plugin.json'))['version'])")
+          test "v$version" = "$GITHUB_REF_NAME" || { echo "::error::tag $GITHUB_REF_NAME but plugin version $version"; exit 1; }
+
+      - name: Build
+        run: |
+          mkdir dist
+          python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out dist/ID_rounding_sheet.docx
+          python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py \
+            --data plugin/skills/rounding-sheet/examples/sample_patients.json \
+            --out dist/ID_rounding_sheet_SAMPLE_fictional.docx
+
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/*.docx \
+            --repo "$GITHUB_REPOSITORY" --title "$GITHUB_REF_NAME" --generate-notes

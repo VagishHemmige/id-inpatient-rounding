@@ -1,0 +1,12 @@
+{
+  "name": "id-inpatient-rounding",
+  "displayName": "ID Inpatient Rounding",
+  "version": "0.1.0",
+  "description": "Builds the Infectious Diseases daily rounding sheet (Word, three patients per page) and fills it from a patient list.",
+  "author": {
+    "name": "Vagish Hemmige"
+  },
+  "license": "MIT",
+  "repository": "https://github.com/VagishHemmige/id-inpatient-rounding",
+  "keywords": ["infectious diseases", "rounding", "Word", "clinical"]
+}

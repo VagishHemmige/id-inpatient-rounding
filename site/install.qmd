@@ -1,0 +1,63 @@
+---
+title: "Install"
+---
+
+*Written for version 0.1.0. These routes follow the maintainer's other plugins and have not yet been tried with this one; if what you see differs, open a [GitHub issue](https://github.com/VagishHemmige/id-inpatient-rounding/issues).*
+
+**You may not need to install anything.** To print blank sheets, download `ID_rounding_sheet.docx` from the [latest release](https://github.com/VagishHemmige/id-inpatient-rounding/releases/latest).
+
+Installing the plugin gives the assistant instructions and a script only. It adds no access to your files, accounts or computer. Read [Patient data](privacy.qmd) before you fill a sheet with real patients.
+
+The repository is its own marketplace, so every route below starts from `VagishHemmige/id-inpatient-rounding`.
+
+## Claude (on the web, the desktop app or Cowork)
+
+You need a paid Claude plan.
+
+1. Open **Settings** → **Customize** → **Plugins**.
+2. Click **Add** → **Add marketplace** → **Add from a repository**, and enter `VagishHemmige/id-inpatient-rounding`.
+3. Open the **Discover** tab, select **ID Inpatient Rounding**, and click **Add**.
+
+Source: Anthropic, [Use plugins in Claude](https://support.claude.com/en/articles/13837440-use-plugins-in-claude).
+
+## Claude Code
+
+```bash
+claude plugin install id-inpatient-rounding --marketplace VagishHemmige/id-inpatient-rounding
+```
+
+On an older Claude Code, use two commands instead:
+
+```bash
+claude plugin marketplace add VagishHemmige/id-inpatient-rounding
+claude plugin install id-inpatient-rounding@id-inpatient-rounding
+```
+
+## Codex
+
+```bash
+codex plugin marketplace add VagishHemmige/id-inpatient-rounding
+codex plugin add id-inpatient-rounding@id-inpatient-rounding
+```
+
+## ChatGPT
+
+1. Start a new conversation, type `@`, and select **Plugin Creator**.
+2. Ask it to create a plugin from the `plugin/` folder of `https://github.com/VagishHemmige/id-inpatient-rounding`.
+3. Follow its prompts, and check that the name is **ID Inpatient Rounding**.
+
+## Gemini (web and Mac app)
+
+1. Download or clone the repository.
+2. In Gemini, open **Customize** → **Skills** → **Create** → **Upload**.
+3. Select the `plugin/skills/rounding-sheet/` folder (or a `.zip` with `SKILL.md` at its root), review it, and click **Create**.
+
+## Gemini CLI
+
+```bash
+git clone https://github.com/VagishHemmige/id-inpatient-rounding.git
+cd id-inpatient-rounding
+gemini extensions install ./plugin
+```
+
+Use `gemini extensions link ./plugin` instead to keep it in step with `git pull`.

@@ -1,0 +1,47 @@
+# Site about the plugin. The source is this folder. A GitHub Action
+# (.github/workflows/publish.yml) renders it and publishes it to the gh-pages
+# branch, which GitHub Pages serves. Nothing here is installed with the
+# plugin (the plugin is the plugin/ folder; installs copy only that).
+# Each page says which version it was written for.
+# Layout and styles follow the figure-design site.
+project:
+  type: website
+  output-dir: _site
+
+website:
+  title: "ID Inpatient Rounding"
+  site-url: https://vagishhemmige.github.io/id-inpatient-rounding
+  repo-url: https://github.com/VagishHemmige/id-inpatient-rounding
+  repo-branch: main
+  repo-subdir: site
+  repo-actions: [edit, issue]
+  page-navigation: true
+
+  sidebar:
+    style: docked
+    collapse-level: 3
+    search: true
+    contents:
+      - text: "Introduction"
+      - href: index.qmd
+        text: Home
+        icon: house
+      - href: install.qmd
+        text: Install
+        icon: book
+      - href: privacy.qmd
+        text: Patient data
+        icon: shield-lock
+
+      - text: "---"
+      - text: "Guides"
+      - href: rounding-sheet.qmd
+        text: The rounding sheet
+        icon: list-check
+
+format:
+  html:
+    theme: cosmo
+    css: styles.css
+    toc: true
+    page-layout: full

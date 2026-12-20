@@ -1,0 +1,162 @@
+[
+  {
+    "objectID": "index.html",
+    "href": "index.html",
+    "title": "ID Inpatient Rounding",
+    "section": "",
+    "text": "Written for version 0.1.0.\nAn early version, used so far only by the maintainer.",
+    "crumbs": [
+      "Home"
+    ]
+  },
+  {
+    "objectID": "index.html#what-it-is",
+    "href": "index.html#what-it-is",
+    "title": "ID Inpatient Rounding",
+    "section": "What it is",
+    "text": "What it is\nID Inpatient Rounding is a plugin for Claude, ChatGPT/Codex and Gemini. A plugin is a set of instructions, and here a small script, that the assistant uses when a task calls for them, so the result is the same every time.\nIts first tool is the daily rounding sheet: one Letter page with three patient blocks, laid out for an ID consult service. You can print it blank, or ask the assistant to fill one block per patient from your list. History and physical (H&P) templates are planned next.\n\n\n\nThe blank sheet, one page of three patient blocks",
+    "crumbs": [
+      "Home"
+    ]
+  },
+  {
+    "objectID": "index.html#where-to-start",
+    "href": "index.html#where-to-start",
+    "title": "ID Inpatient Rounding",
+    "section": "Where to start",
+    "text": "Where to start\n\nDownload the blank sheet from the latest release, or install the plugin.\nRead Patient data before filling the sheet with real patients.\nThe rounding sheet explains each section and how filling works.",
+    "crumbs": [
+      "Home"
+    ]
+  },
+  {
+    "objectID": "index.html#before-you-rely-on-it",
+    "href": "index.html#before-you-rely-on-it",
+    "title": "ID Inpatient Rounding",
+    "section": "Before you rely on it",
+    "text": "Before you rely on it\nThe plugin fills a form; it does not check clinical facts. Review a filled sheet as you would a colleague’s handoff before you round with it.\nThe source is on GitHub. Original text and code are MIT licensed.",
+    "crumbs": [
+      "Home"
+    ]
+  },
+  {
+    "objectID": "privacy.html",
+    "href": "privacy.html",
+    "title": "Patient data",
+    "section": "",
+    "text": "Written for version 0.1.0.\nThe repository and the plugin contain no patient data, and never should. The sample patients are made up.\nA filled sheet is protected health information (PHI). Where it is made decides whether that is allowed:\n\n\n\n\n\n\n\nWhere you fill it\nIs it suitable for real patients?\n\n\n\n\nMicrosoft 365 Copilot with its default model, on your work account\nUsually, if your hospital has a HIPAA business associate agreement (BAA) with Microsoft. Confirm with IT and compliance.\n\n\nOther models offered inside Copilot (for example Claude in Copilot)\nNot until compliance confirms they are covered, because they may run outside Microsoft’s data boundary.\n\n\nClaude, ChatGPT or Gemini under an enterprise agreement that includes a BAA\nOnly if your institution has that agreement and approves the use.\n\n\nA personal Claude, ChatGPT or Gemini account\nNo. Use these to build or change the template, never to fill it.\n\n\nThe script run on your own work computer\nYes, as far as the script goes: it runs locally and sends nothing anywhere. Store the files as your institution requires.\n\n\n\nWherever you fill it:\n\nKeep patient lists and filled sheets out of this repository and any other Git repository. The repository’s .gitignore blocks common names such as patients*.json and every .docx, but it is a safety net, not a guarantee.\nShred printed sheets as your institution requires.",
+    "crumbs": [
+      "Patient data"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html",
+    "href": "rounding-sheet.html",
+    "title": "The rounding sheet",
+    "section": "",
+    "text": "Written for version 0.1.0.",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html#layout",
+    "href": "rounding-sheet.html#layout",
+    "title": "The rounding sheet",
+    "section": "Layout",
+    "text": "Layout\nEach Letter page holds three patient blocks.\n\n\n\n\n\n\n\nPart\nContents\n\n\n\n\nHeader\nRoom, name, age and sex, code status, billing level (V2, V3 or G)\n\n\nLeft column\nTyped background at 6 pt: one-liner, allergies, 24-hour events, antimicrobials (prior ones struck through), lines and devices\n\n\nMiddle column\nTmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin, lactate, LFTs, drug levels\n\n\nRight column\nMicro and imaging, then recommendations with sign-off, OPAT and clinic follow-up boxes, left for handwriting",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html#filling-it",
+    "href": "rounding-sheet.html#filling-it",
+    "title": "The rounding sheet",
+    "section": "Filling it",
+    "text": "Filling it\nAsk the assistant in plain words, for example “Make today’s rounding sheet from this list.” It turns your list into a small data file, runs the script, checks for blocks that run over their space, and gives you the Word file. Fields it doesn’t have stay blank for handwriting; it doesn’t invent values.\n\n\n\nA page filled with made-up sample patients\n\n\nYou can also run the script yourself with Python 3.8 or later and nothing else installed:\npython3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out ID_rounding_sheet.docx\npython3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --data patients.json --out rounds.docx\nThe data format is described in data-format.md.",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html#changing-the-layout",
+    "href": "rounding-sheet.html#changing-the-layout",
+    "title": "The rounding sheet",
+    "section": "Changing the layout",
+    "text": "Changing the layout\nThe script is the source of truth for the layout; the Word file is generated from it. A change such as “imaging gets 8 lines instead of 6” is a one-line edit near the top of rounding_sheet.py, made through a pull request. A test holds a fingerprint of the blank layout, so an unintended layout change fails the check.",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "install.html",
+    "href": "install.html",
+    "title": "Install",
+    "section": "",
+    "text": "Written for version 0.1.0. These routes follow the maintainer’s other plugins and have not yet been tried with this one; if what you see differs, open a GitHub issue.\nYou may not need to install anything. To print blank sheets, download ID_rounding_sheet.docx from the latest release.\nInstalling the plugin gives the assistant instructions and a script only. It adds no access to your files, accounts or computer. Read Patient data before you fill a sheet with real patients.\nThe repository is its own marketplace, so every route below starts from VagishHemmige/id-inpatient-rounding.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#claude-on-the-web-the-desktop-app-or-cowork",
+    "href": "install.html#claude-on-the-web-the-desktop-app-or-cowork",
+    "title": "Install",
+    "section": "Claude (on the web, the desktop app or Cowork)",
+    "text": "Claude (on the web, the desktop app or Cowork)\nYou need a paid Claude plan.\n\nOpen Settings → Customize → Plugins.\nClick Add → Add marketplace → Add from a repository, and enter VagishHemmige/id-inpatient-rounding.\nOpen the Discover tab, select ID Inpatient Rounding, and click Add.\n\nSource: Anthropic, Use plugins in Claude.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#claude-code",
+    "href": "install.html#claude-code",
+    "title": "Install",
+    "section": "Claude Code",
+    "text": "Claude Code\nclaude plugin install id-inpatient-rounding --marketplace VagishHemmige/id-inpatient-rounding\nOn an older Claude Code, use two commands instead:\nclaude plugin marketplace add VagishHemmige/id-inpatient-rounding\nclaude plugin install id-inpatient-rounding@id-inpatient-rounding",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#codex",
+    "href": "install.html#codex",
+    "title": "Install",
+    "section": "Codex",
+    "text": "Codex\ncodex plugin marketplace add VagishHemmige/id-inpatient-rounding\ncodex plugin add id-inpatient-rounding@id-inpatient-rounding",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#chatgpt",
+    "href": "install.html#chatgpt",
+    "title": "Install",
+    "section": "ChatGPT",
+    "text": "ChatGPT\n\nStart a new conversation, type @, and select Plugin Creator.\nAsk it to create a plugin from the plugin/ folder of https://github.com/VagishHemmige/id-inpatient-rounding.\nFollow its prompts, and check that the name is ID Inpatient Rounding.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#gemini-web-and-mac-app",
+    "href": "install.html#gemini-web-and-mac-app",
+    "title": "Install",
+    "section": "Gemini (web and Mac app)",
+    "text": "Gemini (web and Mac app)\n\nDownload or clone the repository.\nIn Gemini, open Customize → Skills → Create → Upload.\nSelect the plugin/skills/rounding-sheet/ folder (or a .zip with SKILL.md at its root), review it, and click Create.",
+    "crumbs": [
+      "Install"
+    ]
+  },
+  {
+    "objectID": "install.html#gemini-cli",
+    "href": "install.html#gemini-cli",
+    "title": "Install",
+    "section": "Gemini CLI",
+    "text": "Gemini CLI\ngit clone https://github.com/VagishHemmige/id-inpatient-rounding.git\ncd id-inpatient-rounding\ngemini extensions install ./plugin\nUse gemini extensions link ./plugin instead to keep it in step with git pull.",
+    "crumbs": [
+      "Install"
+    ]
+  }
+]

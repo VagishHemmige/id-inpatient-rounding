@@ -1,0 +1,208 @@
+{
+  "_note": "FICTIONAL TEST DATA sized like real ID consult notes. Every name, room and value is made up. Never put real patient data in this repository.",
+  "date": "2027-01-04",
+  "attending": "Dr. Example",
+  "patients": [
+    {
+      "room": "1142B",
+      "name": "TESTPATIENT, Echo",
+      "age": 58,
+      "sex": "M",
+      "code": "Full",
+      "billing": "V3",
+      "one_liner": "58M IVDU, HCV Ab+, w/ MSSA bacteremia c/b TV endocarditis, septic pulm emboli, L SC joint septic arthritis; HD#14",
+      "allergies": "Vancomycin (red man, OK w/ slow infusion); sulfa (hives)",
+      "events": [
+        "Tmax 38.4 overnight (1st fever in 4d); new L knee effusion",
+        "L knee tap: 48k WBC, 92% PMN, GPC; OR washout today",
+        "Repeat TTE: TV veg 1.9 cm (was 1.4), mod-sev TR; CT surg re-consulted"
+      ],
+      "antimicrobials": {
+        "current": [
+          "Cefazolin 2 g IV q8h (CrCl 92), start 12/23, day 13 of abx (clear cx 12/26 = day 9)",
+          "Rifampin 300 mg PO q8h, start 12/30, day 6 (hold if LFTs >3x ULN)"
+        ],
+        "prior": [
+          "Vancomycin 12/22–12/23 (switched to cefazolin when MSSA ID'd)",
+          "Pip-tazo 12/22 x1 dose in ED"
+        ]
+      },
+      "lines_devices": [
+        "L basilic PICC placed 12/28 (placed after BCx neg x48h)",
+        "R radial A-line removed 12/30"
+      ],
+      "vitals": {
+        "tmax": "38.4",
+        "t": "37.6",
+        "hr": 104,
+        "bp": "108/62",
+        "rr": 20,
+        "o2": "94% 2L NC"
+      },
+      "bmp": {
+        "na": 133,
+        "k": 3.6,
+        "cl": 98,
+        "co2": 21,
+        "bun": 18,
+        "cr": 0.9,
+        "glu": 142
+      },
+      "cbc": {
+        "wbc": 16.8,
+        "hgb": 8.4,
+        "hct": 26,
+        "plt": 488
+      },
+      "labs": {
+        "crp": 186,
+        "esr": 112,
+        "pct": 1.8,
+        "lactate": 2.1,
+        "lfts": "AST 64 ALT 71 ALP 210 Tbili 1.4",
+        "levels": ""
+      },
+      "micro": [
+        "12/22 BCx 4/4: MSSA (cefaz S, clinda R, rif S)",
+        "12/23 BCx 2/2: MSSA; 12/24 BCx 1/2: MSSA",
+        "12/26, 12/28, 12/31 BCx: NGTD (final x2)",
+        "12/29 L SC joint asp: MSSA",
+        "1/3 L knee fluid: GPC clusters, cx PENDING",
+        "1/3 BCx x2: PENDING",
+        "HIV Ag/Ab neg; HCV RNA PENDING; HBsAg neg, sAb neg"
+      ],
+      "imaging": [
+        "1/3 TTE: TV veg 1.9 cm, mod-sev TR, LVEF 60%",
+        "12/24 CT chest: >15 bilat cavitary nodules c/w septic emboli",
+        "12/29 MRI L SC jt: septic arthritis + early osteo of manubrium"
+      ]
+    },
+    {
+      "room": "805",
+      "name": "SAMPLE, Foxtrot",
+      "age": 67,
+      "sex": "F",
+      "code": "DNR, OK to intubate",
+      "billing": "V2",
+      "one_liner": "67F s/p DDKT 2019 (tac/MMF/pred), recent CMV viremia, adm w/ fever, diarrhea, and AKI on CKD; hosp day 9",
+      "allergies": "NKDA",
+      "events": [
+        "Afebrile x48h, diarrhea improving (3 BMs/24h from 8)",
+        "Tac level 11.2 (goal 6–8), dose reduced by transplant nephro"
+      ],
+      "antimicrobials": {
+        "current": [
+          "Valganciclovir 450 mg PO q48h (renal dosed, CrCl 28), start 12/30, day 6",
+          "TMP-SMX SS 1 tab PO daily (PJP ppx, resumed 1/2)"
+        ],
+        "prior": [
+          "Ganciclovir 2.5 mg/kg IV q24h 12/27–12/30",
+          "Cefepime 12/26–12/28 (stopped, cx neg)"
+        ]
+      },
+      "lines_devices": "R chest port (2019)",
+      "vitals": {
+        "tmax": "37.2",
+        "t": "36.8",
+        "hr": 78,
+        "bp": "148/88",
+        "rr": 16,
+        "o2": "98% RA"
+      },
+      "bmp": {
+        "na": 141,
+        "k": 5.1,
+        "cl": 110,
+        "co2": 18,
+        "bun": 52,
+        "cr": 2.3,
+        "glu": 214
+      },
+      "cbc": {
+        "wbc": 2.9,
+        "hgb": 9.8,
+        "hct": 30,
+        "plt": 121
+      },
+      "labs": {
+        "crp": 22,
+        "esr": "",
+        "pct": 0.3,
+        "lactate": "",
+        "lfts": "WNL",
+        "levels": "Tac 11.2 (1/3 AM trough)"
+      },
+      "micro": [
+        "12/26 CMV PCR 48,200 IU/mL → 12/30 11,900 → 1/3 2,140",
+        "12/26 C. diff PCR neg; GI panel neg",
+        "12/26 BCx x2, UCx: neg final",
+        "BK PCR blood 1/2: PENDING"
+      ],
+      "imaging": [
+        "12/27 CT A/P: mild colitis of R colon, no perforation; graft unremarkable"
+      ]
+    },
+    {
+      "room": "1210",
+      "name": "DEMO, Golf",
+      "age": 44,
+      "sex": "M",
+      "code": "Full",
+      "billing": "V3",
+      "one_liner": "44M w/ poorly controlled T2DM (A1c 11.2), L TMT amputation 11/2026, readmitted w/ L foot wound dehiscence and suspected osteomyelitis",
+      "allergies": "Penicillin (anaphylaxis 2015) — tolerated cefazolin 11/2026",
+      "events": [
+        "Podiatry I&D at bedside: purulent drainage, probe to bone positive",
+        "MRI done overnight"
+      ],
+      "antimicrobials": {
+        "current": [
+          "Vancomycin 1.25 g IV q12h (AUC dosing, goal 400–600), start 1/2, day 3",
+          "Cefepime 2 g IV q8h, start 1/2, day 3",
+          "Metronidazole 500 mg PO q12h, start 1/2, day 3"
+        ],
+        "prior": []
+      },
+      "lines_devices": "PIV x2",
+      "vitals": {
+        "tmax": "37.9",
+        "t": "37.3",
+        "hr": 96,
+        "bp": "156/94",
+        "rr": 18,
+        "o2": "97% RA"
+      },
+      "bmp": {
+        "na": 131,
+        "k": 4.4,
+        "cl": 96,
+        "co2": 23,
+        "bun": 24,
+        "cr": 1.3,
+        "glu": 388
+      },
+      "cbc": {
+        "wbc": 14.1,
+        "hgb": 11.9,
+        "hct": 36,
+        "plt": 402
+      },
+      "labs": {
+        "crp": 141,
+        "esr": 98,
+        "pct": 0.6,
+        "lactate": 1.4,
+        "lfts": "ALP 168",
+        "levels": "Vanc AUC 512 (1/3)"
+      },
+      "micro": [
+        "1/2 deep wound cx: MRSA, Enterococcus faecalis (amp S), Bacteroides fragilis",
+        "1/2 BCx x2: NGTD"
+      ],
+      "imaging": [
+        "1/4 MRI L foot: osteomyelitis of 2nd/3rd MT bases and cuboid, 2.1 cm abscess plantar",
+        "1/2 XR L foot: new erosive change 2nd MT base"
+      ]
+    }
+  ]
+}

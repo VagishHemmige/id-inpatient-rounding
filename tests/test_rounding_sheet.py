@@ -146,6 +146,11 @@ class Fill(unittest.TestCase):
         self.assertIn("vitals and labs column is too long", warnings)
         _, warnings = self.fill({"patients": [{"labs": dict(labs, crcl=42)}]})
         self.assertNotIn("vitals and labs column", warnings)
+        # Wrapped BMP cells make the fishbone taller; that has to count too.
+        _, warnings = self.fill({"patients": [{"labs": dict(labs, crcl=42),
+                                               "bmp": {"bun": "41 mg/dL (1/3)", "cr": "1.23 mg/dL (1/3)"}}]})
+        self.assertIn("BMP or CBC value is too long", warnings)
+        self.assertIn("vitals and labs column is too long", warnings)
 
     def test_text_is_escaped(self):
         xml, _ = self.fill({"patients": [{"name": "A <b> & \"c\""}]})

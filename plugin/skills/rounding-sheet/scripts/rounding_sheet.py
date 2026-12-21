@@ -320,8 +320,51 @@ def lab_cell(name, width, text, border=None, vmerge=None):
     return cell(content, width, border, margins=(0, 30, 0, 20), valign="center", vmerge=vmerge)
 
 
+FISHBONE_W = [650, 650, 650, 700]
+CBC_W = [850, 900, 850]
+LAB_ROW = 280  # minimum height of a diagram row
+
+
+def lab_cell_lines(name, text, width):
+    """Lines a diagram cell's label and value take."""
+    if not s(text):
+        return 1
+    room = width - 50 - text_width(name + " ", HINT)  # cell margins 30 + 20
+    return wrapped_lines(s(text), max(room, 100))
+
+
+def diagram_extra_height(rows):
+    """Height a diagram grows beyond its minimum, from its wrapped cells.
+
+    rows holds, per row, the line counts of its cells; merged cells that span
+    both rows are passed separately as (lines, rows spanned).
+    """
+    total = 0
+    for counts in rows:
+        total += max(LAB_ROW, max(counts) * TEXT_PITCH) - LAB_ROW
+    return total
+
+
+def diagram_heights(p, warn):
+    """Extra height of the BMP fishbone and CBC when values wrap."""
+    m, c = p.get("bmp") or {}, p.get("cbc") or {}
+    fw, cw = FISHBONE_W, CBC_W
+    bmp_rows = [[lab_cell_lines("Na", m.get("na"), fw[0]), lab_cell_lines("Cl", m.get("cl"), fw[1]),
+                 lab_cell_lines("BUN", m.get("bun"), fw[2])],
+                [lab_cell_lines("K", m.get("k"), fw[0]), lab_cell_lines("CO2", m.get("co2"), fw[1]),
+                 lab_cell_lines("Cr", m.get("cr"), fw[2])]]
+    cbc_rows = [[lab_cell_lines("Hgb", c.get("hgb"), cw[1])], [lab_cell_lines("Hct", c.get("hct"), cw[1])]]
+    spanning = [lab_cell_lines("Glu", m.get("glu"), fw[3]), lab_cell_lines("WBC", c.get("wbc"), cw[0]),
+                lab_cell_lines("Plt", c.get("plt"), cw[2])]
+    extra = diagram_extra_height(bmp_rows) + diagram_extra_height(cbc_rows)
+    extra += sum(max(0, n * TEXT_PITCH - 2 * LAB_ROW) for n in spanning)
+    if any(n > 1 for row_ in bmp_rows + cbc_rows for n in row_) or any(n > 2 for n in spanning):
+        warn("a BMP or CBC value is too long for its cell and will wrap; give the number only")
+    return extra
+
+
 def fishbone(m):
-    w = [650, 650, 650, 700]
+    w = FISHBONE_W
 
     def bd(top_line, col):
         return {"top": LAB if top_line else NONE, "bottom": NONE,
@@ -339,7 +382,7 @@ def fishbone(m):
 
 
 def cbc(c):
-    w = [850, 900, 850]
+    w = CBC_W
     hgb = {"top": NONE, "bottom": NONE, "left": LAB, "right": LAB}
     hct = {"top": LAB, "bottom": NONE, "left": LAB, "right": LAB}
     return table(w, [
@@ -393,7 +436,7 @@ def middle_column(p, warn):
     # Fixed rows (label, Tmax box, 8 paired rows, LFTs, Levels, both diagrams)
     # plus wrapped lines, against the block's height less a margin for
     # differences between renderers.
-    height = MIDDLE_FIXED_HEIGHT + extra_lines * 190
+    height = MIDDLE_FIXED_HEIGHT + extra_lines * 190 + diagram_heights(p, warn)
     if height > INNER_HEIGHT - RENDER_MARGIN:
         warn("vitals and labs column is too long; shorten LFTs, Levels or a wrapped value")
     return [

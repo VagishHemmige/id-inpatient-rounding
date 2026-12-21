@@ -66,6 +66,9 @@ name patients by their position in the list only, never by name or room.
 `["V3", "G"]`. Anything else, such as `"V3 no G"` or `"V2+V3"`, checks no box
 and warns, so a negation or typo never becomes a checked box.
 
+Give BMP and CBC values as numbers only (`"cr": 1.23`, not `"1.23 mg/dL (1/3)"`):
+each sits in a small diagram cell, and a wrapped cell makes the block taller.
+
 The script also warns when a header field (room, name, age, code status) or a
 paired lab value is too long for its cell, because a wrapped cell makes the
 block taller.

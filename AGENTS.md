@@ -20,7 +20,8 @@
 ## Documents
 
 - When recreating an existing document, match its appearance, dimensions,
-  typography, spacing, alignment and pagination as closely as possible.
+  typography, spacing, alignment and pagination as closely as possible,
+  unless the change deliberately revises the layout.
 - Generate documents from code so they can be rebuilt. Keep one source of
   truth for shared components.
 - Render every generated document and look at it. Code that runs without
@@ -50,15 +51,22 @@
 - Installing and using the plugin on each platform is the real test. Don't
   claim a platform works just because the code or manifest looks compatible.
 
+## Pull requests
+
+- Identify assistant authorship in the PR body with one line of its own,
+  `<!-- pr-author: claude -->` (or `chatgpt`, `gemini`), so the other
+  assistants review the PR. A PR the maintainer writes carries no author line.
+
 ## Code Review Rules
 
 These apply to automatic reviews by Codex, and to any agent asked to review a
 pull request.
 
-- Skip pull requests created by ChatGPT or Codex. Review those created by
-  Claude, Gemini and people.
+- Skip a pull request whose body names you in its `pr-author` line (see
+  Pull requests above): self-review is not independent review. Review every
+  other pull request, including those with no author line.
 - Use the review rules on the target branch. A pull request that changes these
-  rules is reviewed under the current ones.
+  rules is reviewed under the ones already on the target branch.
 - Review the whole change the first time. On later commits, look at what is
   new, what it affects downstream, and whether earlier findings were fixed.
   Don't repeat a finding that is unchanged since your last review.

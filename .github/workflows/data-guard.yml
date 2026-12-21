@@ -6,7 +6,8 @@
 #
 # On a pull request it checks every commit in the pull request, not only the
 # final tree, because data added and then deleted stays in the history after
-# a merge. It also checks the pull request's title and body.
+# a merge. It also checks the pull request's title and body. Findings name
+# the rule and the place, never the matched text, so the log holds no copy.
 
 on:
   pull_request:
@@ -34,15 +35,14 @@ jobs:
           EVENT: ${{ github.event_name }}
           PR_BASE: ${{ github.event.pull_request.base.sha }}
           PR_HEAD: ${{ github.event.pull_request.head.sha }}
-          PR_TITLE: ${{ github.event.pull_request.title }}
-          PR_BODY: ${{ github.event.pull_request.body }}
           PUSH_BEFORE: ${{ github.event.before }}
         run: |
           args=()
           if [ "$EVENT" = "pull_request" ]; then
             args+=(--range "$PR_BASE..$PR_HEAD")
-            printf '%s\n\n%s\n' "$PR_TITLE" "$PR_BODY" > "$RUNNER_TEMP/pull-request-text.txt"
-            args+=(--also "$RUNNER_TEMP/pull-request-text.txt")
+            # The title and body are read from the event file inside the
+            # check. Passing them through env would print them in the log.
+            args+=(--github-event "$GITHUB_EVENT_PATH")
           elif [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && ! [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then
             args+=(--range "$PUSH_BEFORE..$GITHUB_SHA")
           fi

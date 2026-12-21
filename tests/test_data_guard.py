@@ -94,7 +94,7 @@ class Guard(unittest.TestCase):
 
     def test_json_patient_name_must_be_placeholder(self):
         data = {"patients": [{"room": "1", "name": "GARCIA" + ", Maria", "age": 61}]}
-        self.assertFlags("cases/list.json", json.dumps(data), "patient names must start with")
+        self.assertFlags("cases/list.json", json.dumps(data), "placeholder surname")
 
     def test_placeholder_names_pass(self):
         data = {"attending": "Dr. Example", "patients": [
@@ -107,7 +107,7 @@ class Guard(unittest.TestCase):
 
     def test_real_clinician_name_flagged(self):
         self.assertFlags("cases/list.json", json.dumps({"attending": "Dr. " + "Okafor", "patients": []}),
-                         "clinician names must be placeholders")
+                         "field isn't a placeholder")
 
     def test_surname_first_in_prose(self):
         self.assertFlags("notes.md", "Saw " + "JOHNSON" + ", Robert this morning.\n", "SURNAME, First")
@@ -220,6 +220,86 @@ class Guard(unittest.TestCase):
         finally:
             body.unlink()
         self.assertEqual(code, 1, out)
+
+    def test_pull_request_text_from_github_event(self):
+        event = self.repo.parent / ("event-%s.json" % self.repo.name)
+        event.write_text(json.dumps({"pull_request": {"title": "Fix", "body": "MRN" + " 00" + "481297"}}))
+        try:
+            code, out = self.run_guard("--github-event", str(event))
+        finally:
+            event.unlink()
+        self.assertEqual(code, 1, out)
+        self.assertIn("pull request body:1", out)
+
+    # ---- the log never repeats what it found ----
+
+    def test_matched_text_never_printed(self):
+        sentinel_name = "ZZQX" + "SENTINEL"
+        sentinel_mrn = "48" + "291375"
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write("notes.md", "%s, Quinlan seen; MRN %s\n" % (sentinel_name, sentinel_mrn))
+        self.write("cases/x.json", json.dumps({"attending": "Dr. " + sentinel_name.title(),
+                                               "patients": [{"room": "1", "name": sentinel_name + ", Quinlan", "age": 97}]}))
+        self.write("%s_%s.md" % (sentinel_name, sentinel_mrn), "x\n")
+        self.commit("Seen with " + sentinel_name + ", Quinlan")
+        self.git("rm", "-q", "%s_%s.md" % (sentinel_name, sentinel_mrn))
+        self.commit()
+        event = self.repo.parent / ("event-%s.json" % self.repo.name)
+        event.write_text(json.dumps({"pull_request": {"title": sentinel_name + ", Quinlan", "body": "MRN " + sentinel_mrn}}))
+        try:
+            code, out = self.run_guard("--range", base + "..HEAD", "--github-event", str(event))
+        finally:
+            event.unlink()
+        self.assertEqual(code, 1, out)
+        for leaked in (sentinel_name, sentinel_name.title(), sentinel_mrn, "Quinlan", "97"):
+            self.assertNotIn(leaked, out)
+        self.assertIn("path withheld", out)
+
+    # ---- merges and renames ----
+
+    def test_merge_commit_message_checked(self):
+        base = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", "-b", "side")
+        self.write("side.md", "side\n")
+        self.commit("side work")
+        self.git("checkout", "-q", "main")
+        self.write("main.md", "main\n")
+        self.commit("main work")
+        self.git("merge", "-q", "--no-ff", "-m", "Merge after seeing PATEL" + ", Anika", "side")
+        code, out = self.run_guard("--range", base + "..HEAD")
+        self.assertEqual(code, 1, out)
+        self.assertIn("message", out)
+
+    def test_file_added_in_merge_resolution_then_removed(self):
+        base = self.git("rev-parse", "HEAD").strip()
+        self.git("checkout", "-q", "-b", "side")
+        self.write("side.md", "side\n")
+        self.commit("side work")
+        self.git("checkout", "-q", "main")
+        self.write("main.md", "main\n")
+        self.commit("main work")
+        self.git("merge", "-q", "--no-ff", "--no-commit", "side")
+        self.write("resolution.md", "MRN" + " 00" + "481297\n")
+        self.commit("Merge side")
+        self.git("rm", "-q", "resolution.md")
+        self.commit("tidy")
+        self.assertEqual(self.run_guard()[0], 0)
+        code, out = self.run_guard("--range", base + "..HEAD")
+        self.assertEqual(code, 1, out)
+        self.assertIn("resolution.md (as of commit", out)
+
+    def test_renamed_blob_gets_the_new_names_rules(self):
+        base = self.git("rev-parse", "HEAD").strip()
+        record = json.dumps({"patients": [{"name": "TESTPATIENT, A", "mr" + "n": "TEST-1"}]})
+        self.write("case.json", record)
+        self.commit("add")
+        self.git("mv", "case.json", "case.txt")
+        self.commit("rename")
+        self.assertEqual(self.run_guard()[0], 0)
+        code, out = self.run_guard("--range", base + "..HEAD")
+        self.assertEqual(code, 1, out)
+        self.assertIn("case.json (as of commit", out)
+
 
 
 class RepositoryIsClean(unittest.TestCase):

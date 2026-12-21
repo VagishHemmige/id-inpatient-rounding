@@ -3,14 +3,24 @@
 Run from the repository root:
     python3 .github/scripts/check_no_patient_data.py
     python3 .github/scripts/check_no_patient_data.py --range BASE..HEAD
-    python3 .github/scripts/check_no_patient_data.py --also pr-text.txt
+    python3 .github/scripts/check_no_patient_data.py --also notes.txt
+    python3 .github/scripts/check_no_patient_data.py --github-event "$GITHUB_EVENT_PATH"
 
 What it reads:
   - every file tracked by git at HEAD;
   - with --range, every file version added or changed by a commit in the
-    range, plus the commit messages, so data that a later commit deletes
-    still fails (it would stay in the history after a merge);
-  - with --also, extra text files such as a pull request's title and body.
+    range, merge commits included, plus the commit messages, so data that a
+    later commit deletes still fails (it would stay in the history after a
+    merge);
+  - with --github-event, the pull request's title and body from the event
+    payload, read inside this process so they never pass through the
+    workflow's environment (the runner prints step environments in its log);
+  - with --also, extra text files.
+
+Findings name the rule and the place it fired, never the matched text, so a
+suspected identifier isn't copied into CI logs or annotations, which outlive
+a rewritten branch or an edited pull request. A path that itself looks like
+an identifier is withheld too.
 
 What it flags:
   1. File types that hold clinical documents or exports (.docx, .pdf, .xlsx,
@@ -161,13 +171,13 @@ def check_text_line(line, code=False):
                     continue
                 if message.startswith("name written") and name.upper() in NOT_SURNAMES:
                     continue
-            found.append((kind, "%s: %r" % (message, m.group(0).strip())))
+            found.append((kind, message))
     for m in FULL_DATE.finditer(scrubbed):
         if old_full_date(m.group(1)):
-            found.append(("date of birth", "full date more than ten years old (DOB-like): %r" % m.group(1)))
+            found.append(("date of birth", "full date more than ten years old (DOB-like)"))
     for m in CLINICIAN_TEXT.finditer(scrubbed):
         if not fictional_clinician(m.group(1)):
-            found.append(("name", "clinician name that isn't a placeholder: %r" % m.group(0)))
+            found.append(("name", "clinician name that isn't a placeholder such as Dr. Example"))
     return found
 
 
@@ -181,18 +191,17 @@ def check_json(data):
             for k, v in obj.items():
                 key = str(k).lower()
                 if key in IDENTIFIER_KEYS and v not in (None, "", [], {}):
-                    found.append(("identifier", "field %r holds a value; identifiers never belong here" % k))
+                    found.append(("identifier", "the %r field holds a value; identifiers never belong here" % key))
                 if isinstance(v, str):
                     if is_patient and key in PATIENT_NAME_KEYS and v.strip() and not fictional_surname(v):
-                        found.append(("name", "field %r is %r; patient names must start with one of %s"
-                                      % (k, v, ", ".join(ALLOWED_SURNAMES))))
+                        found.append(("name", "the patient %r field doesn't start with a placeholder surname (%s)"
+                                      % (key, ", ".join(ALLOWED_SURNAMES))))
                     if key in CLINICIAN_KEYS and v.strip() and not fictional_clinician(v):
-                        found.append(("name", "field %r is %r; clinician names must be placeholders like 'Dr. Example'"
-                                      % (k, v)))
+                        found.append(("name", "the %r field isn't a placeholder such as Dr. Example" % key))
                 if key == "age":
                     try:
                         if int(str(v).strip().rstrip("yY")) > 89:
-                            found.append(("age", "field %r is %r; ages over 89 are identifiers" % (k, v)))
+                            found.append(("age", "the %r field is over 89; ages over 89 are identifiers" % key))
                     except ValueError:
                         pass
                 walk(v, key)
@@ -322,8 +331,13 @@ def tree_blobs(rev):
 
 
 def range_blobs(rng):
-    for commit in git("rev-list", "--no-merges", rng).split():
-        out = git("diff-tree", "-r", "-z", "--no-commit-id", "--root", "--diff-filter=AMRC", commit)
+    """Every (commit, path, blob) a commit in the range adds or changes.
+
+    Merge commits are compared with each parent (-m), so a file introduced
+    while resolving a merge and deleted later is still read.
+    """
+    for commit in git("rev-list", rng).split():
+        out = git("diff-tree", "-r", "-m", "-z", "--no-commit-id", "--root", "--diff-filter=AMRC", commit)
         fields = out.split("\0")
         i = 0
         while i < len(fields) - 1:
@@ -340,7 +354,21 @@ def range_blobs(rng):
             yield commit, path, sha
 
 
+def safe_path(path):
+    """The path to print, or a stand-in if the path itself looks like an identifier."""
+    return "[path withheld: it looks like it holds an identifier]" if path_findings(path) else path
+
+
+def path_findings(path):
+    return check_text_line(path.replace("/", " / ").replace("_", " "))
+
+
 def report(location, kind, message, line, file_for_annotation):
+    """Print one finding as a GitHub annotation.
+
+    Findings name the rule and where it fired, never the matched text: CI logs
+    and annotations outlive a rewritten branch or an edited pull request.
+    """
     where = "%s:%d" % (location, line) if line else location
     if file_for_annotation:
         params = "file=%s" % file_for_annotation + (",line=%d" % line if line else "")
@@ -349,32 +377,48 @@ def report(location, kind, message, line, file_for_annotation):
         print("::error title=data-guard (%s)::%s: %s" % (kind, where, message))
 
 
+def github_event_text(path):
+    """The pull request's title and body from the event payload, as lines."""
+    with open(path, encoding="utf-8") as fh:
+        event = json.load(fh)
+    pr = event.get("pull_request") or {}
+    return [("pull request title", pr.get("title") or ""), ("pull request body", pr.get("body") or "")]
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--range", help="also check every file version and message in this commit range, e.g. BASE..HEAD")
     parser.add_argument("--also", action="append", default=[], help="also check this untracked text file (repeatable)")
+    parser.add_argument("--github-event", help="also check the pull request title and body in this GitHub event "
+                        "payload (GITHUB_EVENT_PATH)")
     args = parser.parse_args(argv)
 
     failures = 0
-    seen = set()
+    seen = set()  # (path, blob): the same blob under a new name gets the new name's rules
     head = {}
+
+    def check_file(path, sha, location, annotate):
+        nonlocal failures
+        shown = safe_path(path)
+        for kind, message in path_findings(path):
+            report(location.replace(path, shown), kind, "file path: " + message, None, None)
+            failures += 1
+        for kind, message, line in check_blob(path, git("cat-file", "blob", sha, text=False)):
+            report(location.replace(path, shown), kind, message, line, shown if annotate and shown == path else None)
+            failures += 1
+
     for path, sha in tree_blobs("HEAD"):
         head[path] = sha
-        seen.add(sha)
-        for kind, message, line in check_blob(path, git("cat-file", "blob", sha, text=False)):
-            report(path, kind, message, line, path)
-            failures += 1
+        seen.add((path, sha))
+        check_file(path, sha, path, True)
 
     if args.range:
         for commit, path, sha in range_blobs(args.range):
-            if sha in seen:
+            if (path, sha) in seen:
                 continue
-            seen.add(sha)
-            location = "%s (as of commit %s)" % (path, commit[:10])
-            for kind, message, line in check_blob(path, git("cat-file", "blob", sha, text=False)):
-                report(location, kind, message, line, None)
-                failures += 1
-        for commit in git("rev-list", "--no-merges", args.range).split():
+            seen.add((path, sha))
+            check_file(path, sha, "%s (as of commit %s)" % (path, commit[:10]), False)
+        for commit in git("rev-list", args.range).split():
             msg = git("log", "-1", "--format=%B", commit)
             for n, text in enumerate(msg.splitlines(), 1):
                 for kind, message in check_text_line(text):
@@ -386,6 +430,13 @@ def main(argv=None):
             for n, text in enumerate(fh.read().splitlines(), 1):
                 for kind, message in check_text_line(text):
                     report(extra, kind, message, n, None)
+                    failures += 1
+
+    if args.github_event:
+        for label, value in github_event_text(args.github_event):
+            for n, text in enumerate(value.splitlines(), 1):
+                for kind, message in check_text_line(text):
+                    report(label, kind, message, n, None)
                     failures += 1
 
     if failures:

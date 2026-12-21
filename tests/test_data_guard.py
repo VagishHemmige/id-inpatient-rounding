@@ -9,6 +9,7 @@ file itself passes the guard.
 
 import json
 import os
+import re
 import pathlib
 import struct
 import subprocess
@@ -251,9 +252,26 @@ class Guard(unittest.TestCase):
         finally:
             event.unlink()
         self.assertEqual(code, 1, out)
-        for leaked in (sentinel_name, sentinel_name.title(), sentinel_mrn, "Quinlan", "97"):
+        for leaked in (sentinel_name, sentinel_name.title(), sentinel_mrn, "Quinlan"):
             self.assertNotIn(leaked, out)
         self.assertIn("path withheld", out)
+        # Commit references are random hex and can contain any two digits.
+        self.assertNotIn("97", re.sub(r"commit [0-9a-f]{10}", "commit", out))
+
+    def test_hyphenated_identifier_in_file_name_withheld(self):
+        sentinel = "00" + "482913"
+        name = "notes-%s.pdf" % sentinel
+        base = self.git("rev-parse", "HEAD").strip()
+        self.write(name, "MRN %s\n" % sentinel)
+        self.commit()
+        code, out = self.run_guard()
+        self.assertEqual(code, 1, out)
+        self.assertNotIn(sentinel, out)
+        self.git("rm", "-q", name)
+        self.commit()
+        code, out = self.run_guard("--range", base + "..HEAD")
+        self.assertEqual(code, 1, out)
+        self.assertNotIn(sentinel, out)
 
     # ---- merges and renames ----
 
@@ -287,6 +305,20 @@ class Guard(unittest.TestCase):
         code, out = self.run_guard("--range", base + "..HEAD")
         self.assertEqual(code, 1, out)
         self.assertIn("resolution.md (as of commit", out)
+
+    @unittest.skipIf(os.name == "nt", "symlinks")
+    def test_symlink_replaced_by_file_then_deleted(self):
+        base = self.git("rev-parse", "HEAD").strip()
+        os.symlink("README.md", str(self.repo / "link.md"))
+        self.commit("add link")
+        (self.repo / "link.md").unlink()
+        self.write("link.md", "MRN" + " 00" + "481297\n")
+        self.commit("replace link with file")
+        self.git("rm", "-q", "link.md")
+        self.commit("remove")
+        code, out = self.run_guard("--range", base + "..HEAD")
+        self.assertEqual(code, 1, out)
+        self.assertIn("link.md (as of commit", out)
 
     def test_renamed_blob_gets_the_new_names_rules(self):
         base = self.git("rev-parse", "HEAD").strip()

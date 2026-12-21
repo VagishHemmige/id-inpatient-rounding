@@ -337,7 +337,7 @@ def range_blobs(rng):
     while resolving a merge and deleted later is still read.
     """
     for commit in git("rev-list", rng).split():
-        out = git("diff-tree", "-r", "-m", "-z", "--no-commit-id", "--root", "--diff-filter=AMRC", commit)
+        out = git("diff-tree", "-r", "-m", "-z", "--no-commit-id", "--root", "--diff-filter=AMRCT", commit)
         fields = out.split("\0")
         i = 0
         while i < len(fields) - 1:
@@ -345,22 +345,26 @@ def range_blobs(rng):
             if not meta:
                 i += 1
                 continue
-            status, sha = meta[4], meta[3]
+            mode, status, sha = meta[1], meta[4], meta[3]
             path = fields[i + 1]
             if status[0] in "RC":
                 path = fields[i + 2]
                 i += 1
             i += 2
+            if mode == "160000":  # a submodule commit, not a file
+                continue
             yield commit, path, sha
 
 
 def safe_path(path):
     """The path to print, or a stand-in if the path itself looks like an identifier."""
-    return "[path withheld: it looks like it holds an identifier]" if path_findings(path) else path
+    if re.search(r"\d{5,}", path) or path_findings(path):
+        return "[path withheld: it may hold an identifier]"
+    return path
 
 
 def path_findings(path):
-    return check_text_line(path.replace("/", " / ").replace("_", " "))
+    return check_text_line(re.sub(r"[/_-]", " ", path))
 
 
 def report(location, kind, message, line, file_for_annotation):

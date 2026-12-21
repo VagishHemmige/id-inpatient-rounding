@@ -40,56 +40,6 @@
     ]
   },
   {
-    "objectID": "privacy.html",
-    "href": "privacy.html",
-    "title": "Patient data",
-    "section": "",
-    "text": "Written for version 0.1.0.\nThe repository and the plugin contain no patient data, and never should. The sample patients are made up.\nA filled sheet is protected health information (PHI). Where it is made decides whether that is allowed:\n\n\n\n\n\n\n\nWhere you fill it\nIs it suitable for real patients?\n\n\n\n\nMicrosoft 365 Copilot with its default model, on your work account\nUsually, if your hospital has a HIPAA business associate agreement (BAA) with Microsoft. Confirm with IT and compliance.\n\n\nOther models offered inside Copilot (for example Claude in Copilot)\nNot until compliance confirms they are covered, because they may run outside Microsoft’s data boundary.\n\n\nClaude, ChatGPT or Gemini under an enterprise agreement that includes a BAA\nOnly if your institution has that agreement and approves the use.\n\n\nA personal Claude, ChatGPT or Gemini account\nNo. Use these to build or change the template, never to fill it.\n\n\nThe script run on your own work computer\nYes, as far as the script goes: it runs locally and sends nothing anywhere. Store the files as your institution requires.\n\n\n\nWherever you fill it:\n\nKeep patient lists and filled sheets out of this repository and any other Git repository. The repository’s .gitignore blocks common names such as patients*.json and every .docx, but it is a safety net, not a guarantee.\nShred printed sheets as your institution requires.",
-    "crumbs": [
-      "Patient data"
-    ]
-  },
-  {
-    "objectID": "rounding-sheet.html",
-    "href": "rounding-sheet.html",
-    "title": "The rounding sheet",
-    "section": "",
-    "text": "Written for version 0.1.0.",
-    "crumbs": [
-      "The rounding sheet"
-    ]
-  },
-  {
-    "objectID": "rounding-sheet.html#layout",
-    "href": "rounding-sheet.html#layout",
-    "title": "The rounding sheet",
-    "section": "Layout",
-    "text": "Layout\nEach Letter page holds three patient blocks.\n\n\n\n\n\n\n\nPart\nContents\n\n\n\n\nHeader\nRoom, name, age and sex, code status, billing level (V2, V3 or G)\n\n\nLeft column\nTyped background at 6 pt: one-liner, allergies, 24-hour events, antimicrobials (prior ones struck through), lines and devices\n\n\nMiddle column\nTmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin, lactate, LFTs, drug levels\n\n\nRight column\nMicro and imaging, then recommendations with sign-off, OPAT and clinic follow-up boxes, left for handwriting",
-    "crumbs": [
-      "The rounding sheet"
-    ]
-  },
-  {
-    "objectID": "rounding-sheet.html#filling-it",
-    "href": "rounding-sheet.html#filling-it",
-    "title": "The rounding sheet",
-    "section": "Filling it",
-    "text": "Filling it\nAsk the assistant in plain words, for example “Make today’s rounding sheet from this list.” It turns your list into a small data file, runs the script, checks for blocks that run over their space, and gives you the Word file. Fields it doesn’t have stay blank for handwriting; it doesn’t invent values.\n\n\n\nA page filled with made-up sample patients\n\n\nYou can also run the script yourself with Python 3.8 or later and nothing else installed:\npython3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out ID_rounding_sheet.docx\npython3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --data patients.json --out rounds.docx\nThe data format is described in data-format.md.",
-    "crumbs": [
-      "The rounding sheet"
-    ]
-  },
-  {
-    "objectID": "rounding-sheet.html#changing-the-layout",
-    "href": "rounding-sheet.html#changing-the-layout",
-    "title": "The rounding sheet",
-    "section": "Changing the layout",
-    "text": "Changing the layout\nThe script is the source of truth for the layout; the Word file is generated from it. A change such as “imaging gets 8 lines instead of 6” is a one-line edit near the top of rounding_sheet.py, made through a pull request. A test holds a fingerprint of the blank layout, so an unintended layout change fails the check.",
-    "crumbs": [
-      "The rounding sheet"
-    ]
-  },
-  {
     "objectID": "install.html",
     "href": "install.html",
     "title": "Install",
@@ -157,6 +107,56 @@
     "text": "Gemini CLI\ngit clone https://github.com/VagishHemmige/id-inpatient-rounding.git\ncd id-inpatient-rounding\ngemini extensions install ./plugin\nUse gemini extensions link ./plugin instead to keep it in step with git pull.",
     "crumbs": [
       "Install"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html",
+    "href": "rounding-sheet.html",
+    "title": "The rounding sheet",
+    "section": "",
+    "text": "Written for version 0.1.0.",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html#layout",
+    "href": "rounding-sheet.html#layout",
+    "title": "The rounding sheet",
+    "section": "Layout",
+    "text": "Layout\nEach Letter page holds three patient blocks.\n\n\n\n\n\n\n\nPart\nContents\n\n\n\n\nHeader\nRoom, name, age and sex, code status, billing (V2 or V3, plus G when it applies)\n\n\nLeft column\nTyped background at 7 pt: one-liner (2 lines), allergies (1), 24-hour events (about 7, shrinking as needed), antimicrobials (7: current, then prior struck through), lines and devices (1)\n\n\nMiddle column\nTmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin, lactate, ANC, CrCl, LFTs, drug levels\n\n\nRight column\nMicro (6 lines), imaging (3), then recommendations with sign-off, OPAT and clinic follow-up boxes and about 10 lines left for handwriting",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html#filling-it",
+    "href": "rounding-sheet.html#filling-it",
+    "title": "The rounding sheet",
+    "section": "Filling it",
+    "text": "Filling it\nAsk the assistant in plain words, for example “Make today’s rounding sheet from this list.” It turns your list into a small data file, runs the script, and gives you the Word file. Every line has a fixed height, so the script knows how much fits: when a section runs long it borrows from the handwriting space (24-hr events on the left, Recs on the right), and it warns only when that space is down to its minimum, so the assistant can shorten the text before a block spills onto another page. Fields it doesn’t have stay blank for handwriting; it doesn’t invent values.\n\n\n\nA page filled with made-up sample patients\n\n\nYou can also run the script yourself with Python 3.8 or later and nothing else installed:\npython3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out ID_rounding_sheet.docx\npython3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --data patients.json --out rounds.docx\nThe data format is described in data-format.md.",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "rounding-sheet.html#changing-the-layout",
+    "href": "rounding-sheet.html#changing-the-layout",
+    "title": "The rounding sheet",
+    "section": "Changing the layout",
+    "text": "Changing the layout\nThe script is the source of truth for the layout; the Word file is generated from it. A change such as “micro gets 8 lines instead of 6” is a one-line edit near the top of rounding_sheet.py, made through a pull request. A test holds a fingerprint of the blank layout, so an unintended layout change fails the check.",
+    "crumbs": [
+      "The rounding sheet"
+    ]
+  },
+  {
+    "objectID": "privacy.html",
+    "href": "privacy.html",
+    "title": "Patient data",
+    "section": "",
+    "text": "Written for version 0.1.0.\nThe repository and the plugin contain no patient data, and never should. The sample patients are made up.\nA filled sheet is protected health information (PHI). Where it is made decides whether that is allowed:\n\n\n\n\n\n\n\nWhere you fill it\nIs it suitable for real patients?\n\n\n\n\nMicrosoft 365 Copilot with its default model, on your work account\nUsually, if your hospital has a HIPAA business associate agreement (BAA) with Microsoft. Confirm with IT and compliance.\n\n\nOther models offered inside Copilot (for example Claude in Copilot)\nNot until compliance confirms they are covered, because they may run outside Microsoft’s data boundary.\n\n\nClaude, ChatGPT or Gemini under an enterprise agreement that includes a BAA\nOnly if your institution has that agreement and approves the use.\n\n\nA personal Claude, ChatGPT or Gemini account\nNo. Use these to build or change the template, never to fill it.\n\n\nThe script run on your own work computer\nYes, as far as the script goes: it runs locally and sends nothing anywhere. Store the files as your institution requires.\n\n\n\nWherever you fill it:\n\nKeep patient lists and filled sheets out of this repository and any other Git repository. The repository’s .gitignore blocks common names such as patients*.json and every .docx, but it is a safety net, not a guarantee.\nShred printed sheets as your institution requires.",
+    "crumbs": [
+      "Patient data"
     ]
   }
 ]

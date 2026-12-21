@@ -56,6 +56,8 @@
 - Identify assistant authorship in the PR body with one line of its own,
   `<!-- pr-author: claude -->` (or `chatgpt`, `gemini`), so the other
   assistants review the PR. A PR the maintainer writes carries no author line.
+- Use the family name, not the tool's: `claude` for Claude and Claude Code,
+  `chatgpt` for ChatGPT and Codex, `gemini` for Gemini and Antigravity.
 
 ## Code Review Rules
 

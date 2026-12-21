@@ -365,3 +365,47 @@ test("an Antigravity review without its marker does not count", async () => {
   const r = await gate({ comments: [fixture("idr_antigravity_unmarked")] });
   assert.deepEqual(states(r)["Gemini review"], waiting);
 });
+
+// Fenced code and retarget round trips --------------------------------------------
+
+const markersOf = () => allHead().map(c => c.body.split("\n").find(l => l.startsWith("<!--")));
+const headingsOf = () => allHead().map(c => c.body.split("\n")[0]);
+
+test("a format example with its marker in fenced code does not count", async () => {
+  const markers = markersOf();
+  const comments = headingsOf().map((h, i) => ({
+    author_association: "OWNER", created_at: "2026-11-29T23:59:00Z",
+    body: `${h.replace("review", "review format example")}\n\nPost it like this:\n\n\`\`\`md\n${markers[i]}\n\`\`\`\n`
+  }));
+  const tilde = headingsOf().map((h, i) => ({
+    author_association: "OWNER", created_at: "2026-11-29T23:59:00Z",
+    body: `${h}\n\n~~~\n${markers[i]}\n~~~\n`
+  }));
+  for (const set of [comments, tilde]) {
+    assert.deepEqual(Object.values(states(await gate({ comments: set }))),
+      [waiting, waiting, waiting]);
+  }
+});
+
+test("a real marker after a code sample still counts", async () => {
+  const comments = allHead().map(c => {
+    const lines = c.body.split("\n");
+    const marker = lines.find(l => l.startsWith("<!--"));
+    const rest = lines.filter(l => l !== marker);
+    return edit(c, { body: [rest[0], "", "```r", "x <- 1", "```", ...rest.slice(1), "", marker].join("\n") });
+  });
+  assert.deepEqual(Object.values(states(await gate({ comments }))),
+    [reviewed, reviewed, reviewed]);
+});
+
+test("retarget away and back: earlier reviews no longer count (documented)", async () => {
+  const events = [
+    { event: "base_ref_changed", created_at: "2026-11-30T00:10:00Z" },
+    { event: "base_ref_changed", created_at: "2026-11-30T00:20:00Z" }
+  ];
+  assert.deepEqual(Object.values(states(await gate({ comments: allHead(), events }))),
+    [waiting, waiting, waiting]);
+  const later = allHead().map(c => edit(c, { created_at: "2026-11-30T00:30:00Z" }));
+  assert.deepEqual(Object.values(states(await gate({ comments: later, events }))),
+    [reviewed, reviewed, reviewed]);
+});

@@ -26,8 +26,14 @@
 # - Claude: "Automated review by Claude" and
 #   <!-- claude-pr-review:<owner>/<repo>:<PR number>:<head sha> -->
 #
+# For all three, the heading and marker are read only outside fenced code
+# blocks, so a format example in a code block never counts.
+#
 # For all three: after a pull request is retargeted to another branch, only a
-# review posted after the retarget counts. The ChatGPT marker's second sha
+# review posted after the retarget counts, even if the PR is later retargeted
+# back to the same base and head. The ChatGPT reviewer skips a head/base pair
+# it has already reviewed, so after such a round trip push a new commit to get
+# fresh reviews. The ChatGPT marker's second sha
 # (the revision the review was read against) is not required to be main's
 # current head, so merging another PR does not force a new review.
 #
@@ -164,13 +170,13 @@ jobs:
             // at least as long, and has nothing but spaces after it.
             const fenceOpen = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/;
             const fenceClose = /^ {0,3}(`{3,}|~{3,})\s*$/;
-            const findAuthor = () => {
-              if (!trusted.has(pr.author_association)) {
-                return { key: null, why: `PR opened with association ${pr.author_association}` };
-              }
-              const found = [];
+            // The lines of a PR body or comment outside fenced code blocks,
+            // fence lines excluded. Used for the author line and for review
+            // headings and markers, so an example in a code block never counts.
+            const unfencedLines = text => {
+              const out = [];
               let fence = null;
-              for (const line of (pr.body || "").split(/\r?\n/)) {
+              for (const line of text.split(/\r?\n/)) {
                 if (fence !== null) {
                   const close = line.match(fenceClose);
                   if (close && close[1][0] === fence[0] &&
@@ -184,6 +190,16 @@ jobs:
                   fence = open[1] ?? open[2];
                   continue;
                 }
+                out.push(line);
+              }
+              return out;
+            };
+            const findAuthor = () => {
+              if (!trusted.has(pr.author_association)) {
+                return { key: null, why: `PR opened with association ${pr.author_association}` };
+              }
+              const found = [];
+              for (const line of unfencedLines(pr.body || "")) {
                 const m = line.match(authorLine);
                 if (m) found.push(m[1].trim().toLowerCase());
               }
@@ -203,8 +219,9 @@ jobs:
               github.rest.issues.listComments,
               { owner, repo, issue_number: number, per_page: 100 }
             );
+            // Review headings and markers are read outside fenced code only.
             const linesOf = body =>
-              body.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+              unfencedLines(body).map(l => l.trim()).filter(l => l);
 
             const heading =
               /^(#{1,6}\s+|\*\*)(Automated ChatGPT review|ChatGPT (review|follow-up)(?![A-Za-z]))/;

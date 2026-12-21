@@ -80,7 +80,10 @@ its own is exactly the marker. SHAs are the full 40 characters.
 For example, a Claude review of PR 21 at head `0123…cdef` starts with
 `> *Automated review by Claude*` and contains the line
 `<!-- claude-pr-review:VagishHemmige/id-inpatient-rounding:21:0123456789abcdef0123456789abcdef01234567 -->`.
-A reply that quotes a review, or a review of an earlier commit, doesn't count.
+A reply that quotes a review, a review of an earlier commit, or a marker
+inside a fenced code block doesn't count. After a PR is retargeted (even away
+and back to the same base), only reviews posted later count; push a new
+commit to get fresh ones.
 The workflow's header comment is the full specification and
 `.github/gate-tests/` tests it (`node --test .github/gate-tests/gate.test.mjs`).
 

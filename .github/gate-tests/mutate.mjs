@@ -42,6 +42,8 @@ const mutations = [
     "if (!trusted.has(pr.author_association)) {", "if (false) {"],
   ["several author lines allowed",
     "if (found.length > 1) {", "if (false) {"],
+  ["review markers read inside fenced code",
+    "unfencedLines(body).map(l => l.trim())", "body.split(/\\r?\\n/).map(l => l.trim())"],
   ["author line read inside fenced code",
     "fence = open[1] ?? open[2];", ""],
   ["a closing fence may have text after it",

@@ -307,7 +307,7 @@ class Guard(unittest.TestCase):
         self.assertIn("resolution.md (as of commit", out)
 
     def test_hyphenated_ssn_and_date_file_names_withheld(self):
-        for stem in ("000-" + "00-0000", "DOB_1900" + "-01-01"):
+        for stem in ("000-" + "00-0000", "DOB_1900" + "-01-01", "DOB-1900" + "-01-01", "visit 1900" + ".01.01"):
             for suffix in (".txt", ".pdf"):
                 with self.subTest(name=stem + suffix):
                     name = stem + suffix

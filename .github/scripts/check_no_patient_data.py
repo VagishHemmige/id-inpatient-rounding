@@ -95,7 +95,7 @@ NOT_SURNAMES = {
 
 MONTHS = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
 DATE = (r"(?:\d{1,2}[/.-]\d{1,2}[/.-](?:\d{4}|\d{2})"
-        r"|\d{4}-\d{1,2}-\d{1,2}"
+        r"|\d{4}[/.-]\d{1,2}[/.-]\d{1,2}"
         r"|" + MONTHS + r"\s+\d{1,2},?\s+\d{4}"
         r"|\d{1,2}\s+" + MONTHS + r"\s+\d{4})")
 
@@ -111,7 +111,7 @@ TEXT_RULES = [
     ("identifier", "phone number", re.compile(r"(?<![\d-])(?:\+?1[\s.-]?)?\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}(?![\d-])")),
     ("identifier", "bare 7-10 digit number (MRN-like)", re.compile(r"(?<![\w.,/-])\d{7,10}(?![\w/-]|\.\d)")),
     ("date of birth", "date of birth", re.compile(
-        r"\b(?:DOB|D\.O\.B\.?|date\s+of\s+birth|birth\s?date|born(?:\s+on)?)\s*[:=]?\s*" + DATE, re.I)),
+        r"\b(?:DOB|D\.O\.B\.?|date\s+of\s+birth|birth\s?date|born(?:\s+on)?)\s*[:=-]?\s*" + DATE, re.I)),
     ("age", "age over 89 (a HIPAA identifier)", re.compile(
         r"\b(?:9\d|1[0-2]\d)\s?(?:yo|y/o|y\.o\.|-?\s?years?[-\s]old|-?\s?yr?s?[-\s]old|[MF](?=\b|\s|w/|with))\b", re.I)),
     ("name", "patient name after a label", re.compile(
@@ -357,8 +357,10 @@ def range_blobs(rng):
 
 
 def safe_path(path):
-    """The path to print, or a stand-in if the path itself looks like an identifier."""
-    if re.search(r"\d{5,}", path) or path_findings(path):
+    """The path to print, or a stand-in unless the path is plainly safe."""
+    # Four or more digits anywhere could be part of a date or record number,
+    # however they are separated, so such a path is never printed.
+    if len(re.findall(r"\d", path)) >= 4 or path_findings(path):
         return "[path withheld: it may hold an identifier]"
     return path
 

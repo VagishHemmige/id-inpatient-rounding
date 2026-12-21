@@ -9,7 +9,7 @@
       "age": 64,
       "sex": "M",
       "code": "Full",
-      "billing": "V3",
+      "billing": "V3+G",
       "one_liner": "64M w/ T2DM, ESRD on HD via R IJ tunneled cath, admitted w/ fever and rigors; MSSA bacteremia HD#3",
       "allergies": "Penicillin (childhood rash, low risk)",
       "events": [
@@ -54,7 +54,8 @@
         "pct": "",
         "lactate": 1.1,
         "lfts": "WNL",
-        "levels": ""
+        "levels": "",
+        "crcl": "HD"
       },
       "micro": [
         "12/18 BCx 2/2: MSSA (cefazolin S)",
@@ -104,7 +105,8 @@
       },
       "labs": {
         "crp": 64,
-        "esr": 92
+        "esr": 92,
+        "crcl": 104
       },
       "micro": [
         "12/20 wound swab: GPC in clusters, ID PENDING"
@@ -133,7 +135,14 @@
       "micro": [
         "12/21 BCx x2: PENDING",
         "12/21 UCx: PENDING"
-      ]
+      ],
+      "cbc": {
+        "wbc": 0.6,
+        "hgb": 8.8,
+        "hct": 26,
+        "plt": 41,
+        "anc": 0.1
+      }
     },
     {
       "room": "915",

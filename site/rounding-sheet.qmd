@@ -10,14 +10,14 @@ Each Letter page holds three patient blocks.
 
 | Part | Contents |
 |---|---|
-| Header | Room, name, age and sex, code status, billing level (V2, V3 or G) |
-| Left column | Typed background at 6 pt: one-liner, allergies, 24-hour events, antimicrobials (prior ones struck through), lines and devices |
-| Middle column | Tmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin, lactate, LFTs, drug levels |
-| Right column | Micro and imaging, then recommendations with sign-off, OPAT and clinic follow-up boxes, left for handwriting |
+| Header | Room, name, age and sex, code status, billing (V2 or V3, plus G when it applies) |
+| Left column | Typed background at 7 pt: one-liner (2 lines), allergies (1), 24-hour events (about 7, shrinking as needed), antimicrobials (7: current, then prior struck through), lines and devices (1) |
+| Middle column | Tmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin, lactate, ANC, CrCl, LFTs, drug levels |
+| Right column | Micro (6 lines), imaging (3), then recommendations with sign-off, OPAT and clinic follow-up boxes and about 10 lines left for handwriting |
 
 ## Filling it
 
-Ask the assistant in plain words, for example "Make today's rounding sheet from this list." It turns your list into a small data file, runs the script, checks for blocks that run over their space, and gives you the Word file. Fields it doesn't have stay blank for handwriting; it doesn't invent values.
+Ask the assistant in plain words, for example "Make today's rounding sheet from this list." It turns your list into a small data file, runs the script, and gives you the Word file. Every line has a fixed height, so the script knows how much fits: when a section runs long it borrows from the handwriting space (24-hr events on the left, Recs on the right), and it warns only when that space is down to its minimum, so the assistant can shorten the text before a block spills onto another page. Fields it doesn't have stay blank for handwriting; it doesn't invent values.
 
 ![A page filled with made-up sample patients](images/sample-sheet.png){width=70% fig-alt="The same page with three fictional patients filled in: names, vitals, labs in the fishbone diagrams, antimicrobials and micro results, in small type."}
 

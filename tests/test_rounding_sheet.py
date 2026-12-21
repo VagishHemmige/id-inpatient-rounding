@@ -2,15 +2,20 @@
 
 Run from the repository root:  python3 -m unittest discover tests
 
-The layout fingerprint is a hash of the blank template's body. It was taken
-when the generator matched the approved v9 sheet exactly. If you change the
-layout on purpose, render the new blank sheet, check it, and then replace
-LAYOUT_SHA256 with the hash this test prints.
+The layout fingerprint is a hash of the blank template's body. If you change
+the layout on purpose, render the new blank sheet, look at it, and then
+replace LAYOUT_SHA256 with the hash this test prints.
+
+These tests can't see the rendered page. Before merging a layout change,
+render the blank sheet, the sample and tests/fixtures/realistic_patients.json
+(for example with soffice --headless --convert-to pdf) and check that each
+holds three blocks per page with nothing spilling.
 """
 
 import hashlib
 import io
 import json
+import re
 import pathlib
 import sys
 import tempfile
@@ -23,7 +28,7 @@ SKILL = ROOT / "plugin" / "skills" / "rounding-sheet"
 sys.path.insert(0, str(SKILL / "scripts"))
 import rounding_sheet as rs  # noqa: E402
 
-LAYOUT_SHA256 = "bb49ab5f2c1755129a9f6345fe313a0fb50bbaa01707de936357c01aa6f5e1d3"
+LAYOUT_SHA256 = "febe5d53717131a710ff081f08aba2431bbfd855efa7f868f7f18dd44e1d0e88"
 
 
 def body(xml):
@@ -43,6 +48,9 @@ class Layout(unittest.TestCase):
                 self.assertIn("word/document.xml", z.namelist())
                 core = z.read("docProps/core.xml").decode()
                 self.assertNotIn("creator", core)  # no author metadata
+
+
+FIXTURES = ROOT / "tests" / "fixtures"
 
 
 class Fill(unittest.TestCase):
@@ -67,6 +75,54 @@ class Fill(unittest.TestCase):
         xml, _ = self.fill(self.data, pad=False)
         self.assertEqual(xml.count("Rm: "), 4)
 
+    def test_realistic_patients_fit_without_warnings(self):
+        data = json.loads((FIXTURES / "realistic_patients.json").read_text(encoding="utf-8"))
+        xml, warnings = self.fill(data)
+        self.assertEqual(warnings, "")
+        self.assertNotIn('<w:br w:type="page"/>', xml)
+
+    def test_every_line_height_is_exact(self):
+        xml, _ = self.fill(self.data)
+        spacings = re.findall(r"<w:spacing [^>]*/>", xml)
+        self.assertTrue(spacings)
+        self.assertTrue(all('w:lineRule="exact"' in sp for sp in spacings))
+
+    def test_one_table_per_patient_with_fixed_layout(self):
+        xml, _ = self.fill(self.data)
+        # 6 patient tables, each holding a Tmax box, a fishbone and a CBC.
+        self.assertEqual(xml.count("<w:tbl>"), 6 * 4)
+        self.assertEqual(xml.count('<w:tblLayout w:type="fixed"/>'), 6 * 4)
+        self.assertNotIn("</w:tbl><w:tbl>", xml)
+
+    def test_wrap_estimate(self):
+        width = rs.column_text_width(rs.LW)
+        self.assertEqual(rs.wrapped_lines("short", width), 1)
+        # "word " is about 17 pt wide at 7 pt; the left column holds about 14 per line.
+        self.assertEqual(rs.wrapped_lines("word " * 60, width), 5)
+
+    def test_prior_antimicrobials_follow_current_without_a_gap(self):
+        xml, _ = self.fill({"patients": [{"antimicrobials": {"current": ["DRUG-A"], "prior": ["DRUG-B"]}}]})
+        between = xml.split("DRUG-A")[1].split("DRUG-B")[0]
+        self.assertEqual(between.count("<w:p>"), 1)
+
+    def test_micro_overflow_shrinks_recs_before_warning(self):
+        _, warnings = self.fill({"patients": [{"micro": [f"MICRO-{i}" for i in range(8)]}]})
+        self.assertEqual(warnings, "")
+        _, warnings = self.fill({"patients": [{"micro": [f"MICRO-{i}" for i in range(30)]}]})
+        self.assertIn("micro + imaging", warnings)
+
+    def test_warnings_name_position_only(self):
+        data = {"patients": [{"name": "TESTPATIENT, Same", "events": ["EVENT-TEXT"] * 20},
+                             {"room": "ROOM-ONLY-9", "micro": ["MICRO-TEXT"] * 30},
+                             {"name": "TESTPATIENT, Same"}, {"name": "TESTPATIENT, Same", "events": ["E"] * 20}]}
+        _, warnings = self.fill(data)
+        for leaked in ("TESTPATIENT", "ROOM-ONLY-9", "EVENT-TEXT", "MICRO-TEXT"):
+            self.assertNotIn(leaked, warnings)
+        self.assertIn("patient 1:", warnings)
+        self.assertIn("patient 2:", warnings)
+        self.assertIn("patient 4:", warnings)
+        self.assertNotIn("patient 3:", warnings)
+
     def test_text_is_escaped(self):
         xml, _ = self.fill({"patients": [{"name": "A <b> & \"c\""}]})
         self.assertIn("A &lt;b&gt; &amp;", xml)
@@ -79,6 +135,9 @@ class Fill(unittest.TestCase):
         xml, _ = self.fill({"patients": [{"billing": "v3", "sex": "f"}]})
         self.assertEqual(xml.count(rs.CHECKED), 1)
         self.assertNotIn(rs.MALE, xml.split("Code: ")[0])
+        for combined in ("V3+G", "V3, G", ["V3", "G"]):
+            xml, _ = self.fill({"patients": [{"billing": combined}]})
+            self.assertEqual(xml.count(rs.CHECKED), 2, combined)
 
 
 if __name__ == "__main__":

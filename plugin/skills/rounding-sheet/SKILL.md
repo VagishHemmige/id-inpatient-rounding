@@ -32,16 +32,19 @@ python3 scripts/rounding_sheet.py --out ID_rounding_sheet.docx
    repository, such as the output folder or a temp folder.
    [The sample](examples/sample_patients.json) shows every field with made-up
    values.
-2. Keep each field short. The background column fits about 95 characters a
-   line at 6 pt. Use standard abbreviations rather than full sentences.
+2. Keep each field short. The left column fits about 80 characters a line
+   and the right column about 55, at 7 pt. Use standard abbreviations rather
+   than full sentences. The data format lists how many lines each section
+   holds.
 3. Run:
 
    ```bash
    python3 scripts/rounding_sheet.py --data /path/to/patients.json --out /path/to/rounds_YYYY-MM-DD.docx
    ```
 
-4. Read any `warning:` lines. For each one, shorten that patient's text and
-   run again, because an overfull block can push the page.
+4. Read any `warning:` lines. Each names a patient by position in the list
+   (patient 1 is the first). Shorten that patient's text and run again,
+   because an overfull block pushes the next block onto another page.
 5. If you can, render the file to PDF or an image and look at it before you
    hand it over (for example `soffice --headless --convert-to pdf`).
 6. Give the user the .docx.
@@ -55,20 +58,20 @@ the JSON, and prints blank for handwriting on rounds.
 ## What gets filled
 
 - Header: room, name, age, sex (`F` or `M` shows one symbol), code status, and
-  billing level (`V2`, `V3` or `G` is checked).
+  billing (each of `V2`, `V3` and `G` given is checked, for example `V3+G`).
 - Left column (typed background): one-liner, allergies, 24-hour events,
-  current antimicrobials, prior antimicrobials (printed struck through), and
-  lines or devices.
+  antimicrobials (current, then prior printed struck through), and lines or
+  devices.
 - Middle column: Tmax, vitals, BMP fishbone, CBC, CRP, ESR, procalcitonin,
-  lactate, LFTs and drug levels.
+  lactate, ANC, CrCl, LFTs and drug levels.
 - Right column: micro and imaging.
 - Recs and the sign-off, OPAT and clinic follow-up boxes stay blank for
   handwriting.
 
 ## Changing the layout
 
-The layout constants (blank lines per section, handwriting space, column
-widths) are at the top of `scripts/rounding_sheet.py`. After a change, rebuild
+The layout constants (font sizes, line heights, lines per section, column
+grid, page margins) are at the top of `scripts/rounding_sheet.py`. After a change, rebuild
 the blank template, render it, and check that the page still holds three
 blocks. In the repository, a layout change also updates the layout fingerprint
 in `tests/test_rounding_sheet.py`.

@@ -10,38 +10,65 @@ runs: Claude, ChatGPT, Gemini CLI, or a laptop, with nothing to install.
 
 The data format is in ../references/data-format.md. Never commit a filled
 sheet or a data file that holds real patient data.
+
+How space is kept under control: every line height is fixed ("exact"), so the
+script knows how tall each column is. It estimates how text wraps from Arial's
+character widths, fills each section, and takes any overflow out of the
+handwriting space (24-hr events on the left, Recs on the right) down to a
+minimum. Past that minimum it warns, because the block would grow.
 """
 
 import argparse
 import datetime
 import json
 import math
+import re
 import sys
 import zipfile
 from xml.sax.saxutils import escape
 
 # ---------------------------------------------------------------------------
-# Layout constants. Sizes are in half-points, widths in twentieths of a point,
-# line spacing in 240ths of a line.
+# Units: font sizes in half-points, lengths in twips (1/20 pt, 1/1440 inch).
 # ---------------------------------------------------------------------------
 FONT = "Arial"
 SYMBOL_FONT = "Segoe UI Symbol"
 BOX, CHECKED = "\u2610", "\u2612"
 FEMALE, MALE = "\u2640\ufe0e", "\u2642\ufe0e"
-SMALL = 12  # 6 pt typed background
-LINE = 170  # one 6 pt line
-CHARS_PER_LINE = {"left": 95, "right": 75}  # rough wrap estimate at 6 pt
 
+TEXT = 14  # typed text: 7 pt
+LABEL = 15  # section labels: 7.5 pt bold, underlined
+HINT = 11  # grey hints: 5.5 pt
+TEXT_PITCH = 170  # height of one typed line (8.5 pt)
+LABEL_PITCH = 200  # height of a label line (10 pt)
+LABEL_GAP = 50  # space above each label after the first
+
+# Page
 PAGE_W, PAGE_H = 12240, 15840
-W, LW, MW = 11088, 4900, 2850
-RW = W - LW - MW
-BODY_HEIGHT = 4150  # minimum height of each patient's body row
-EVENTS_SPACE = 1750  # handwriting room under 24-hr events
-RECS_SPACE = 1350  # handwriting room under Recs
+MARGIN_TOP, MARGIN_BOTTOM, MARGIN_SIDE = 760, 432, 576
+HEADER_AT, FOOTER_AT = 400, 288
+BLOCK_GAP = 160  # between patient blocks
 
-# Blank lines per section.
-ONE_LINER_LINES, ALLERGY_LINES, CURRENT_ABX_LINES, PRIOR_ABX_LINES, DEVICE_LINES = 2, 1, 3, 1, 1
-MICRO_LINES, IMAGING_LINES = 3, 6
+# One table per patient. Header and body share one grid so Word can't merge
+# or misalign them. Grid boundaries are the union of both rows' cell edges.
+GRID = [900, 3000, 1000, 300, 2100, 450, 3338]  # sums to 11088 (7.7")
+HEADER_SPANS = [1, 1, 2, 1, 2]  # Rm, Name, Age, Code, Billing
+BODY_SPANS = [3, 3, 1]  # left, middle, right
+LW, MW, RW = sum(GRID[0:3]), sum(GRID[3:6]), GRID[6]
+CELL_MARGIN = (20, 70, 20, 50)  # top, left, bottom, right
+HEADER_HEIGHT = 300
+BODY_HEIGHT = 4300  # 3 x (300 + 4300) + 2 x 160 fits the 14648 printable height
+INNER_HEIGHT = BODY_HEIGHT - CELL_MARGIN[0] - CELL_MARGIN[2]
+
+# Lines per section. Blank lines are for handwriting; filled text uses them first.
+ONE_LINER_LINES = 2
+ALLERGY_LINES = 1
+ANTIMICROBIAL_LINES = 7  # current, then prior (struck), then blank
+DEVICE_LINES = 1
+MICRO_LINES = 6
+IMAGING_LINES = 3
+# Handwriting space that absorbs overflow, and the least it may shrink to.
+MIN_EVENTS_SPACE = 2 * TEXT_PITCH
+MIN_RECS_SPACE = 4 * TEXT_PITCH
 
 # Borders: (style, size in eighths of a point, colour)
 NONE = ("none", 0, "FFFFFF")
@@ -50,11 +77,56 @@ OUT = ("single", 12, "000000")
 LAB = ("single", 8, "333333")
 NOB = {"top": NONE, "bottom": NONE, "left": NONE, "right": NONE}
 
+# Arial advance widths (per 1000 em) for printable ASCII, then a few symbols.
+# Liberation Sans, which LibreOffice uses for Arial, has the same metrics.
+_ASCII_WIDTHS = [
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+]
+WIDTHS = {chr(32 + i): w for i, w in enumerate(_ASCII_WIDTHS)}
+WIDTHS.update({"\u00b7": 333, "\u2013": 556, "\u2014": 1000, "\u00b0": 400, "\u00b5": 576,
+               "\u2265": 549, "\u2264": 549, "\u00d7": 584, "\u2192": 1000})
+BOLD_FACTOR = 1.08  # Arial Bold runs about 8% wider
+
+
+def text_width(text, size, bold=False):
+    """Width of text in twips at a font size in half-points."""
+    em = sum(WIDTHS.get(c, 600) for c in str(text))
+    return em / 1000 * size / 2 * 20 * (BOLD_FACTOR if bold else 1)
+
+
+def wrapped_lines(text, width, size=TEXT, bold=False):
+    """How many lines text takes when Word wraps it at word boundaries."""
+    words = str(text).split(" ")
+    space = text_width(" ", size, bold)
+    count, used = 1, 0.0
+    for word in words:
+        w = text_width(word, size, bold)
+        while w > width:  # a word longer than the line breaks mid-word
+            if used:
+                count, used = count + 1, 0.0
+            w -= width
+            count += 1
+        need = w if used == 0 else used + space + w
+        if need <= width:
+            used = need
+        else:
+            count, used = count + 1, w
+    return count
+
+
+def column_text_width(column_width):
+    return column_width - CELL_MARGIN[1] - CELL_MARGIN[3]
+
 
 # ---------------------------------------------------------------------------
 # WordprocessingML helpers
 # ---------------------------------------------------------------------------
-def run(text, size=SMALL, font=FONT, bold=False, strike=False, color=None, underline=False):
+def run(text, size=TEXT, font=FONT, bold=False, strike=False, color=None, underline=False):
     rpr = ""
     if font:
         rpr += f'<w:rFonts w:ascii="{font}" w:cs="{font}" w:eastAsia="{font}" w:hAnsi="{font}"/>'
@@ -70,20 +142,20 @@ def run(text, size=SMALL, font=FONT, bold=False, strike=False, color=None, under
     return f'<w:r><w:rPr>{rpr}</w:rPr><w:t xml:space="preserve">{escape(str(text))}</w:t></w:r>'
 
 
-def label(t, size=15):
+def label(t, size=LABEL):
     """Section label: bold and underlined."""
     return run(t, size, bold=True, underline=True)
 
 
-def bold(t, size=15):
+def bold(t, size=LABEL):
     return run(t, size, bold=True)
 
 
 def hint(t):
-    return run(t, 11, color="888888")
+    return run(t, HINT, color="888888")
 
 
-def value(text="", size=SMALL, bold=False, strike=False):
+def value(text="", size=TEXT, bold=False, strike=False):
     return run("" if text is None else text, size, bold=bold, strike=strike)
 
 
@@ -91,18 +163,24 @@ def box(t, size=13, checked=False):
     return run(CHECKED if checked else BOX, size + 2, font=SYMBOL_FONT) + run(" " + t + "  ", size, bold=True)
 
 
-def para(runs="", before=0, line=LINE, mark=None, tabs=None, keep_next=True):
+def para(runs="", before=0, line=TEXT_PITCH, mark=None, tabs=None, keep_next=True):
+    """A paragraph with an exact line height, so its height is known."""
     ppr = "<w:keepNext/>" if keep_next else ""
     if tabs:
         ppr += "<w:tabs>" + "".join(f'<w:tab w:val="left" w:pos="{p}"/>' for p in tabs) + "</w:tabs>"
-    ppr += f'<w:spacing w:after="0" w:before="{before}" w:line="{line}"/>'
+    ppr += f'<w:spacing w:after="0" w:before="{before}" w:line="{line}" w:lineRule="exact"/>'
     if mark:
         ppr += f"<w:rPr>{mark}</w:rPr>"
     return f"<w:p><w:pPr>{ppr}</w:pPr>{runs}</w:p>"
 
 
+def spacer(height):
+    """Empty space of an exact height, used for handwriting room."""
+    return para(line=max(20, int(height)))
+
+
 def text_line(text="", strike=False):
-    mark = ("<w:strike/>" if strike else "") + f'<w:sz w:val="{SMALL}"/><w:szCs w:val="{SMALL}"/>'
+    mark = ("<w:strike/>" if strike else "") + f'<w:sz w:val="{TEXT}"/><w:szCs w:val="{TEXT}"/>'
     return para(value(text, strike=strike), mark=mark)
 
 
@@ -113,9 +191,11 @@ def borders(b):
     ) + "</w:tcBorders>"
 
 
-def cell(content, width, border=None, shade=None, margins=(20, 70, 20, 50), valign="top", vmerge=None):
+def cell(content, width, border=None, shade=None, margins=CELL_MARGIN, valign="top", vmerge=None, span=1):
     top, left, bottom, right = margins
     tcpr = f'<w:tcW w:type="dxa" w:w="{width}"/>'
+    if span > 1:
+        tcpr += f'<w:gridSpan w:val="{span}"/>'
     if vmerge:
         tcpr += f'<w:vMerge w:val="{vmerge}"/>'
     tcpr += borders(border or NOB)
@@ -137,14 +217,24 @@ def row(cells, height):
 
 
 def table(widths, rows):
+    """A fixed-layout table, so no app resizes its columns to fit text."""
     side = '<w:{0} w:val="single" w:color="auto" w:sz="4"/>'
     return (
-        f'<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="{sum(widths)}"/><w:tblBorders>'
+        f'<w:tbl><w:tblPr><w:tblW w:type="dxa" w:w="{sum(widths)}"/><w:tblLayout w:type="fixed"/><w:tblBorders>'
         + "".join(side.format(s) for s in ("top", "left", "bottom", "right", "insideH", "insideV"))
         + "</w:tblBorders></w:tblPr><w:tblGrid>"
         + "".join(f'<w:gridCol w:w="{w}"/>' for w in widths)
         + "</w:tblGrid>" + "".join(rows) + "</w:tbl>"
     )
+
+
+def spans(widths, counts):
+    """Cell widths for cells spanning the given numbers of grid columns."""
+    out, i = [], 0
+    for n in counts:
+        out.append(sum(widths[i:i + n]))
+        i += n
+    return out
 
 
 # ---------------------------------------------------------------------------
@@ -155,69 +245,81 @@ def lines(v):
     if v is None or v == "":
         return []
     if isinstance(v, (list, tuple)):
-        return [str(x) for x in v]
-    return str(v).split("\n")
-
-
-def printed(items, column):
-    """Estimated printed lines once long text wraps."""
-    per = CHARS_PER_LINE[column]
-    return sum(max(1, math.ceil(len(s) / per)) for s in items)
+        return [str(x) for x in v if str(x) != ""]
+    return [x for x in str(v).split("\n") if x != ""]
 
 
 def s(v):
     return "" if v is None else str(v)
 
 
+class Column:
+    """Paragraphs for one column, with a running height in twips."""
+
+    def __init__(self, width):
+        self.width = column_text_width(width)
+        self.parts, self.height = [], 0
+
+    def add(self, xml, height):
+        self.parts.append(xml)
+        self.height += height
+
+    def label(self, title, hint_text="", first=False):
+        before = 0 if first else LABEL_GAP
+        # The label and its hint wrap together; estimate their combined width.
+        width = text_width(title, LABEL, True) + text_width("  ", HINT) + text_width(hint_text, HINT)
+        n = max(1, math.ceil(width / self.width))
+        runs = label(title) + (run("  ", HINT, font=None) + hint(hint_text) if hint_text else "")
+        self.add(para(runs, before=before, line=LABEL_PITCH), before + n * LABEL_PITCH)
+
+    def text(self, items, n_lines, strike_from=None):
+        """Text lines, padded with blank lines to n_lines. Returns lines over."""
+        used = 0
+        for i, t in enumerate(items):
+            struck = strike_from is not None and i >= strike_from
+            k = wrapped_lines(t, self.width)
+            self.add(text_line(t, struck), k * TEXT_PITCH)
+            used += k
+        for _ in range(used, n_lines):
+            self.add(text_line(""), TEXT_PITCH)
+        return max(0, used - n_lines)
+
+
 # ---------------------------------------------------------------------------
 # Patient block
 # ---------------------------------------------------------------------------
-def section(title, hint_text, values, n, first=False, strike=False):
-    out = [para(label(title) + run("  ", 11, font=None) + hint(hint_text), before=0 if first else 50)]
-    out += [text_line(t, strike) for t in values]
-    out += [text_line("", strike) for _ in range(len(values), n)]
-    return out
-
-
 def left_column(p, warn):
-    one_liner, allergies, events = lines(p.get("one_liner")), lines(p.get("allergies")), lines(p.get("events"))
     abx = p.get("antimicrobials") or {}
     current, prior = lines(abx.get("current")), lines(abx.get("prior"))
-    devices = lines(p.get("lines_devices"))
 
-    def over(items, n):
-        return max(0, printed(items, "left") - n)
+    top, bottom = Column(LW), Column(LW)
+    top.label("One-liner:", "host / immune status, reason for consult", first=True)
+    top.text(lines(p.get("one_liner")), ONE_LINER_LINES)
+    top.label("Allergies:", "reaction")
+    top.text(lines(p.get("allergies")), ALLERGY_LINES)
+    top.label("24-hr events / symptoms:")
+    top.text(lines(p.get("events")), 0)
 
-    # Anything past a section's blank lines comes out of the events space.
-    extra = (over(one_liner, ONE_LINER_LINES) + over(allergies, ALLERGY_LINES) + over(current, CURRENT_ABX_LINES)
-             + over(prior, PRIOR_ABX_LINES) + over(devices, DEVICE_LINES) + printed(events, "left"))
-    space = EVENTS_SPACE - extra * LINE
-    if space < LINE:
-        warn(f"background column is {math.ceil((LINE - space) / LINE)} line(s) over; "
-             "this block will grow and may push the page")
-        space = LINE
+    bottom.label("Antimicrobials:", "current: drug \u00b7 dose \u00b7 renal adj \u00b7 start \u00b7 day #   then prior, struck")
+    bottom.text(current + prior, ANTIMICROBIAL_LINES, strike_from=len(current))
+    bottom.label("Lines / devices:", "type \u00b7 site \u00b7 date in")
+    bottom.text(lines(p.get("lines_devices")), DEVICE_LINES)
 
-    return (
-        section("One-liner:", "host / immune status, reason for consult", one_liner, ONE_LINER_LINES, first=True)
-        + section("Allergies:", "reaction", allergies, ALLERGY_LINES)
-        + [para(label("24-hr events / symptoms:"), before=50)]
-        + [text_line(t) for t in events]
-        + [para(line=space)]
-        + section("Antimicrobials:",
-                  "current: dose \u00b7 renal adj \u00b7 start \u00b7 day #  |  prior: start\u2013stop, struck",
-                  current, CURRENT_ABX_LINES)
-        + [text_line(t, strike=True) for t in (prior or [""] * PRIOR_ABX_LINES)]
-        + section("Lines / devices:", "type \u00b7 site \u00b7 date in", devices, DEVICE_LINES)
-    )
+    space = INNER_HEIGHT - top.height - bottom.height
+    if space < MIN_EVENTS_SPACE:
+        over = math.ceil((MIN_EVENTS_SPACE - space) / TEXT_PITCH)
+        warn(f"background column is about {over} line(s) too long; shorten it or this block will grow")
+        space = MIN_EVENTS_SPACE
+    return top.parts + [spacer(space)] + bottom.parts
 
 
 def lab_cell(name, width, text, border=None, vmerge=None):
-    content = [para(run(name + " ", 11, color="777777") + value(text, 14))]
+    content = [para(run(name + " ", HINT, color="777777") + value(text, TEXT), line=TEXT_PITCH)]
     return cell(content, width, border, margins=(0, 30, 0, 20), valign="center", vmerge=vmerge)
 
 
 def fishbone(m):
-    w = [700, 700, 700, 540]
+    w = [650, 650, 650, 700]
 
     def bd(top_line, col):
         return {"top": LAB if top_line else NONE, "bottom": NONE,
@@ -246,73 +348,99 @@ def cbc(c):
     ])
 
 
+PAIR_TAB = 1300
+
+
 def pairs(*items):
-    runs = "".join(bold(n + ": ", 13) + value(s(v), 14) + run("\t", 13, font=None) for n, v in items)
-    return para(runs, before=40, line=190, tabs=[1350])
+    runs = "".join(bold(n + ": ", 13) + value(s(v)) + run("\t", 13, font=None) for n, v in items)
+    return para(runs, before=30, line=190, tabs=[PAIR_TAB])
 
 
-def middle_column(p):
-    v, lab = p.get("vitals") or {}, p.get("labs") or {}
-    tmax = table([MW - 400], [row([cell([para(bold("Tmax: ", 17) + value(s(v.get("tmax")), 18, bold=True))],
+def middle_column(p, warn):
+    v, lab, c = p.get("vitals") or {}, p.get("labs") or {}, p.get("cbc") or {}
+    width = column_text_width(MW)
+    # A left value that reaches the tab stop pushes the right label out of line.
+    for (a, va), (b, _) in [(("T", v.get("t")), ("HR", 0)), (("BP", v.get("bp")), ("RR", 0)),
+                            (("CRP", lab.get("crp")), ("ESR", 0)), (("PCT", lab.get("pct")), ("Lact", 0)),
+                            (("ANC", c.get("anc")), ("CrCl", 0))]:
+        if text_width(a + ": ", 13, True) + text_width(s(va), TEXT) > PAIR_TAB - 60:
+            warn(f"{a} value is too long for its slot and will push {b} out of line")
+    tmax = table([MW - 400], [row([cell([para(bold("Tmax: ", 17) + value(s(v.get("tmax")), 18, bold=True), line=220)],
                                          MW - 400, {k: OUT for k in ("top", "bottom", "left", "right")},
                                          shade="DDDDDD", valign="center")], 300)])
+    free = []
+    for name, val in (("LFTs", lab.get("lfts")), ("Levels", lab.get("levels"))):
+        n = wrapped_lines(name + ": " + s(val), width)
+        if n > 2:
+            warn(f"{name} runs to {n} lines; it has room for 2")
+        free.append(para(bold(name + ": ", 13) + value(s(val)), before=30, line=190))
     return [
-        para(label("Vitals / Labs")),
+        para(label("Vitals / Labs"), line=LABEL_PITCH),
         tmax,
         pairs(("T", v.get("t")), ("HR", v.get("hr"))),
         pairs(("BP", v.get("bp")), ("RR", v.get("rr"))),
         pairs(("O2", v.get("o2"))),
-        para(line=120), fishbone(p.get("bmp") or {}), para(line=120), cbc(p.get("cbc") or {}),
+        spacer(100), fishbone(p.get("bmp") or {}), spacer(100), cbc(c),
         pairs(("CRP", lab.get("crp")), ("ESR", lab.get("esr"))),
         pairs(("PCT", lab.get("pct")), ("Lact", lab.get("lactate"))),
-        pairs(("LFTs", lab.get("lfts"))),
-        pairs(("Levels", lab.get("levels"))),
-        para(line=60),
+        pairs(("ANC", c.get("anc")), ("CrCl", lab.get("crcl"))),
+        *free,
+        spacer(60),
     ]
 
 
 def right_column(p, warn):
-    micro, imaging = lines(p.get("micro")), lines(p.get("imaging"))
-    micro_used = printed(micro, "right")
-    budget = MICRO_LINES + IMAGING_LINES
-    if micro_used + printed(imaging, "right") > budget:
-        warn(f"micro + imaging is {micro_used + printed(imaging, 'right') - budget} line(s) over; "
-             "the Recs space will shrink")
-    imaging_blanks = max(len(imaging), IMAGING_LINES - max(0, micro_used - MICRO_LINES))
-    return (
-        section("Micro:", "date \u00b7 source \u00b7 organism \u00b7 suscept \u00b7 PENDING", micro, MICRO_LINES, first=True)
-        + section("Imaging:", "", imaging, imaging_blanks)
-        + [para(label("Recs:"), before=60),
-           para(box("Sign off", 11) + box("OPAT", 11) + box("Clinic f/u", 11), before=20),
-           para(line=RECS_SPACE)]
-    )
+    col = Column(RW)
+    col.label("Micro:", "date \u00b7 source \u00b7 organism \u00b7 suscept \u00b7 PENDING", first=True)
+    micro_over = col.text(lines(p.get("micro")), MICRO_LINES)
+    col.label("Imaging:")
+    # Micro overflow takes imaging's blank lines first.
+    col.text(lines(p.get("imaging")), max(0, IMAGING_LINES - micro_over))
+    col.label("Recs:")
+    col.add(para(box("Sign off", 11) + box("OPAT", 11) + box("Clinic f/u", 11), before=40, line=190), 230)
+    space = INNER_HEIGHT - col.height
+    if space < MIN_RECS_SPACE:
+        over = math.ceil((MIN_RECS_SPACE - space) / TEXT_PITCH)
+        warn(f"micro + imaging is about {over} line(s) too long; shorten it or this block will grow")
+        space = MIN_RECS_SPACE
+    return col.parts + [spacer(space)]
+
+
+def billing_codes(v):
+    """Billing codes as a set: a list, or a string such as "V3", "V3+G" or "V3, G"."""
+    items = v if isinstance(v, (list, tuple)) else re.split(r"[+,/\s]+", s(v))
+    return {str(x).strip().upper() for x in items if str(x).strip()}
 
 
 def patient(p, warn):
-    hw = [900, 3500, 1300, 1600, 3788]
+    hw = spans(GRID, HEADER_SPANS)
+    bw = spans(GRID, BODY_SPANS)
     head = {"top": OUT, "bottom": THIN, "left": OUT, "right": OUT}
 
-    def top(width, runs):
-        return cell([para(runs)], width, head, valign="center")
+    def top(i, runs):
+        return cell([para(runs, line=LABEL_PITCH)], hw[i], head, valign="center", span=HEADER_SPANS[i])
 
     sex = s(p.get("sex")).strip().upper()[:1]
     sex_mark = FEMALE if sex == "F" else MALE if sex == "M" else f"{FEMALE} {MALE}"
-    billing = s(p.get("billing")).strip().upper()
-    header = table(hw, [row([
-        top(hw[0], bold("Rm: ") + value(s(p.get("room")), 15)),
-        top(hw[1], bold("Name: ") + value(s(p.get("name")), 17, bold=True)),
-        top(hw[2], bold("Age: ") + value(s(p.get("age")), 15) + run("   " + sex_mark, 15)),
-        top(hw[3], bold("Code: ") + value(s(p.get("code")), 13)),
-        top(hw[4], bold("Billing:  ") + box("V2", 14, billing == "V2") + box("V3", 14, billing == "V3")
-            + box("G", 14, billing == "G")),
-    ], 300)])
+    billing = billing_codes(p.get("billing"))
+    code = s(p.get("code"))
+    if wrapped_lines("Code: " + code, column_text_width(hw[3])) > 1:
+        warn("code status is long and will wrap in the header")
+    header = row([
+        top(0, bold("Rm: ") + value(s(p.get("room")), 15)),
+        top(1, bold("Name: ") + value(s(p.get("name")), 17, bold=True)),
+        top(2, bold("Age: ") + value(s(p.get("age")), 15) + run("   " + sex_mark, 15)),
+        top(3, bold("Code: ") + value(code, 13)),
+        top(4, bold("Billing:  ") + box("V2", 14, "V2" in billing) + box("V3", 14, "V3" in billing)
+            + box("G", 14, "G" in billing)),
+    ], HEADER_HEIGHT)
     side = {"top": NONE, "bottom": OUT, "left": OUT, "right": OUT}
-    body = table([LW, MW, RW], [row([
-        cell(left_column(p, warn), LW, side),
-        cell(middle_column(p), MW, side),
-        cell(right_column(p, warn), RW, side),
-    ], BODY_HEIGHT)])
-    return header + body
+    body = row([
+        cell(left_column(p, warn), bw[0], side, span=BODY_SPANS[0]),
+        cell(middle_column(p, warn), bw[1], side, span=BODY_SPANS[1]),
+        cell(right_column(p, warn), bw[2], side, span=BODY_SPANS[2]),
+    ], BODY_HEIGHT)
+    return table(GRID, [header, body])
 
 
 # ---------------------------------------------------------------------------
@@ -333,21 +461,21 @@ def document_xml(data, pad=True, warn_out=sys.stderr):
     body = []
     for i in range(0, len(patients), 3):
         for j, p in enumerate(patients[i:i + 3]):
-            name = p.get("name") or p.get("room") or f"patient {i + j + 1}"
-
-            def warn(msg, name=name):
-                print(f"warning: {name}: {msg}", file=warn_out)
+            # Warnings name the patient only by position: no names, rooms or
+            # clinical text end up in logs.
+            def warn(msg, n=i + j + 1):
+                print(f"warning: patient {n}: {msg}", file=warn_out)
 
             if j:
-                body.append(para(line=160, keep_next=False))
+                body.append(para(line=BLOCK_GAP, keep_next=False))
             body.append(patient(p, warn))
         last = i + 3 >= len(patients)
         brk = "" if last else '<w:r><w:br w:type="page"/></w:r>'
-        body.append(f'<w:p><w:pPr><w:spacing w:line="20"/></w:pPr>{brk}</w:p>')
+        body.append(f'<w:p><w:pPr><w:spacing w:line="20" w:lineRule="exact"/></w:pPr>{brk}</w:p>')
     sect = (
         '<w:sectPr><w:headerReference w:type="default" r:id="rId3"/>'
         f'<w:pgSz w:w="{PAGE_W}" w:h="{PAGE_H}" w:orient="portrait"/>'
-        '<w:pgMar w:top="600" w:right="576" w:bottom="400" w:left="576" w:header="250" w:footer="708" w:gutter="0"/>'
+        f'<w:pgMar w:top="{MARGIN_TOP}" w:right="{MARGIN_SIDE}" w:bottom="{MARGIN_BOTTOM}" w:left="{MARGIN_SIDE}" w:header="{HEADER_AT}" w:footer="{FOOTER_AT}" w:gutter="0"/>'
         '<w:pgNumType/><w:docGrid w:linePitch="360"/></w:sectPr>'
     )
     return f"{XML}<w:document {W_NS} {R_NS}><w:body>{''.join(body)}{sect}</w:body></w:document>"
@@ -364,7 +492,7 @@ def header_xml(data):
 STYLES = (
     f"{XML}<w:styles {W_NS}><w:docDefaults><w:rPrDefault><w:rPr>"
     f'<w:rFonts w:ascii="{FONT}" w:cs="{FONT}" w:eastAsia="{FONT}" w:hAnsi="{FONT}"/>'
-    f'<w:sz w:val="{SMALL}"/><w:szCs w:val="{SMALL}"/></w:rPr></w:rPrDefault>'
+    f'<w:sz w:val="{TEXT}"/><w:szCs w:val="{TEXT}"/></w:rPr></w:rPrDefault>'
     '<w:pPrDefault><w:pPr><w:spacing w:after="0" w:before="0"/></w:pPr></w:pPrDefault></w:docDefaults>'
     '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
     "</w:styles>"

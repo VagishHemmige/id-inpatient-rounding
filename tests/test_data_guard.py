@@ -120,6 +120,16 @@ class Guard(unittest.TestCase):
         self.assertClean("notes.md", "Wound cx: MRSA, Enterococcus faecalis, Bacteroides fragilis\n")
         self.assertClean("tool.py", "width = text_width(title, LABEL" + ", True)\nname: Install LibreOffice\n")
 
+    def test_name_in_python_comment(self):
+        self.assertFlags("tool.py", "x = 1  # bug seen with ZZQXSENTINEL" + ", Quinlan\n", "SURNAME, First")
+        self.assertFlags("tool.py", "# Patient" + ": Zzqxfirst Zzqxlast\n", "patient name after a label")
+
+    def test_name_inside_multiline_python_string(self):
+        self.assertFlags("tool.py", 'DOC = """\nZZQXSENTINEL' + ', Quinlan\n"""\n', "SURNAME, First")
+
+    def test_patient_name_key_checked_without_sibling_fields(self):
+        self.assertFlags("x.json", json.dumps({"patient_name": "Zzqxfirst Zzqxlast"}), "placeholder surname")
+
     def test_name_inside_python_string(self):
         self.assertFlags("tool.py", 'x = {"name": "NGUYEN' + ', Linh"}\n', "SURNAME, First")
 
@@ -322,6 +332,22 @@ class Guard(unittest.TestCase):
                     code, out = self.run_guard("--range", base + "..HEAD")
                     self.assertEqual(code, 1, out)
                     self.assertNotIn(stem, out)
+
+    def test_forbidden_file_named_after_patient_withheld(self):
+        sentinel = "Zzqxfirst" + "_Zzqxlast"
+        for name in (sentinel + "_consult.docx", sentinel + ".patients.json"):
+            with self.subTest(name=name):
+                base = self.git("rev-parse", "HEAD").strip()
+                self.write(name, "{}")
+                self.commit()
+                code, out = self.run_guard()
+                self.assertEqual(code, 1, out)
+                self.assertNotIn("Zzqx", out)
+                self.git("rm", "-q", name)
+                self.commit()
+                code, out = self.run_guard("--range", base + "..HEAD")
+                self.assertEqual(code, 1, out)
+                self.assertNotIn("Zzqx", out)
 
     @unittest.skipIf(os.name == "nt", "symlinks")
     def test_symlink_replaced_by_file_then_deleted(self):

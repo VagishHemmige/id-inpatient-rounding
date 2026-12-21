@@ -47,11 +47,13 @@ Standard library only; Python 3.8+.
 
 import argparse
 import datetime
+import io
 import json
 import re
 import struct
 import subprocess
 import sys
+import tokenize
 
 MAX_BYTES = 5 * 1024 * 1024
 
@@ -74,6 +76,8 @@ FORBIDDEN_NAME = re.compile(r"(^|/)(patients[^/]*\.json|[^/]*\.patients\.json|ro
 
 # JSON keys whose values are a patient's name, and keys that must never hold a value.
 PATIENT_NAME_KEYS = {"name", "patient", "patient_name", "pt_name", "full_name", "first_name", "last_name"}
+# Keys that name a patient wherever they appear.
+PATIENT_ONLY_KEYS = {"patient", "patient_name", "pt_name"}
 # A JSON object is read as a patient record when it sits in a list under one of
 # these keys or has one of these fields, so a manifest's "name" isn't a patient.
 PATIENT_LIST_KEYS = {"patients", "patient_list", "census", "list"}
@@ -91,6 +95,7 @@ NOT_SURNAMES = {
     "TTE", "TEE", "CT", "MRI", "CXR", "PET", "EKG", "ECG", "PICC", "IR", "OR", "ED", "ICU", "MICU",
     "SICU", "ID", "IV", "PO", "IM", "NOTE", "TODO", "FIXME", "WARNING", "ERROR", "OK", "NB", "DNR",
     "DNI", "AMA", "SNF", "LTAC", "HD", "PD", "CKD", "ESRD", "AKI", "DM", "HTN", "CHF", "COPD",
+    "FONT", "LABEL", "HINT",  # layout constants in rounding_sheet.py and its history
 }
 
 MONTHS = r"(?:jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\.?"
@@ -150,21 +155,39 @@ def old_full_date(text):
     return 1880 <= year <= this_year - 10
 
 
-CODE_SUFFIXES = (".py", ".js", ".mjs", ".sh", ".r", ".ts")
-STRING_LITERAL = re.compile(r"\"(?:[^\"\\]|\\.)*\"|'(?:[^'\\]|\\.)*'")
+def python_prose(text):
+    """Map line number to the comment and string text on that line of Python.
+
+    Names are looked for only in comments and strings (multi-line ones
+    included), so identifiers in code aren't read as SURNAME, First.
+    Returns None if the file doesn't tokenize; then every line is read whole.
+    """
+    prose = {}
+    kinds = {tokenize.STRING, tokenize.COMMENT}
+    if hasattr(tokenize, "FSTRING_MIDDLE"):  # Python 3.12+ splits f-strings
+        kinds.add(tokenize.FSTRING_MIDDLE)
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(text).readline):
+            if tok.type in kinds:
+                for offset, part in enumerate(tok.string.split("\n")):
+                    row = tok.start[0] + offset
+                    prose[row] = prose.get(row, "") + " | " + part
+    except (tokenize.TokenError, SyntaxError):
+        return None
+    return prose
 
 
-def check_text_line(line, code=False):
+def check_text_line(line, name_text=None):
     """Return (kind, message) findings for one line of text.
 
-    In source code, names are looked for only inside string literals, so
-    constants such as FONT, Bold aren't read as SURNAME, First.
+    name_text, if given, is the only part of the line the name rules read
+    (the comments and strings of a line of code).
     """
     found = []
     scrubbed = HEX.sub(" ", URL.sub(" ", line))
-    strings = " | ".join(m.group(0) for m in STRING_LITERAL.finditer(scrubbed)) if code else scrubbed
+    names = scrubbed if name_text is None else HEX.sub(" ", URL.sub(" ", name_text))
     for kind, message, rx in TEXT_RULES:
-        for m in rx.finditer(strings if kind == "name" else scrubbed):
+        for m in rx.finditer(names if kind == "name" else scrubbed):
             if kind == "name":
                 name = m.group(1)
                 if fictional_surname(name):
@@ -193,7 +216,8 @@ def check_json(data):
                 if key in IDENTIFIER_KEYS and v not in (None, "", [], {}):
                     found.append(("identifier", "the %r field holds a value; identifiers never belong here" % key))
                 if isinstance(v, str):
-                    if is_patient and key in PATIENT_NAME_KEYS and v.strip() and not fictional_surname(v):
+                    named = key in PATIENT_ONLY_KEYS or (is_patient and key in PATIENT_NAME_KEYS)
+                    if named and v.strip() and not fictional_surname(v):
                         found.append(("name", "the patient %r field doesn't start with a placeholder surname (%s)"
                                       % (key, ", ".join(ALLOWED_SURNAMES))))
                     if key in CLINICIAN_KEYS and v.strip() and not fictional_clinician(v):
@@ -309,8 +333,10 @@ def check_blob(path, data):
     if b"\x00" in data[:8192] or len(data) > MAX_BYTES:
         return found
     text = data.decode("utf-8", "replace")
+    prose = python_prose(text) if low.endswith(".py") else None
     for n, line in enumerate(text.splitlines(), 1):
-        for kind, message in check_text_line(line, code=low.endswith(CODE_SUFFIXES)):
+        name_text = None if prose is None else prose.get(n, "")
+        for kind, message in check_text_line(line, name_text):
             found.append((kind, message, n))
     if low.endswith(".json"):
         try:
@@ -362,6 +388,10 @@ def safe_path(path):
     # however they are separated, so such a path is never printed.
     if len(re.findall(r"\d", path)) >= 4 or path_findings(path):
         return "[path withheld: it may hold an identifier]"
+    # A clinical document or patient list is often named after the patient,
+    # in ways no rule can recognise, so its path is never printed.
+    if path.lower().endswith(FORBIDDEN_SUFFIXES) or FORBIDDEN_NAME.search(path):
+        return "[path withheld: clinical file type]"
     return path
 
 

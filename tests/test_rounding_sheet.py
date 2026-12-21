@@ -16,6 +16,8 @@ import hashlib
 import io
 import json
 import re
+import shutil
+import subprocess
 import pathlib
 import sys
 import tempfile
@@ -28,7 +30,7 @@ SKILL = ROOT / "plugin" / "skills" / "rounding-sheet"
 sys.path.insert(0, str(SKILL / "scripts"))
 import rounding_sheet as rs  # noqa: E402
 
-LAYOUT_SHA256 = "febe5d53717131a710ff081f08aba2431bbfd855efa7f868f7f18dd44e1d0e88"
+LAYOUT_SHA256 = "b5ab9d8ca273e82aa023e902d440e872cf320d568650ed3d36f2181a479061eb"
 
 
 def body(xml):
@@ -123,6 +125,19 @@ class Fill(unittest.TestCase):
         self.assertIn("patient 4:", warnings)
         self.assertNotIn("patient 3:", warnings)
 
+    def test_long_header_fields_warn(self):
+        _, warnings = self.fill({"patients": [{"name": "TESTPATIENT-EXAMPLE-LONGNAME, Alexandra Maria 2"}]})
+        self.assertIn("patient 1: name is too long", warnings)
+        self.assertNotIn("TESTPATIENT", warnings)
+        _, warnings = self.fill({"patients": [{"name": "TESTPATIENT-EXAMPLE, Alex 2", "code": "DNR, OK to intubate"}]})
+        self.assertEqual(warnings, "")
+
+    def test_long_right_hand_lab_warns(self):
+        _, warnings = self.fill({"patients": [{"labs": {"crcl": "42 mL/min (1/2, adjusted wt)"}}]})
+        self.assertIn("CrCl value is too long", warnings)
+        _, warnings = self.fill({"patients": [{"labs": {"crcl": 42}}]})
+        self.assertEqual(warnings, "")
+
     def test_text_is_escaped(self):
         xml, _ = self.fill({"patients": [{"name": "A <b> & \"c\""}]})
         self.assertIn("A &lt;b&gt; &amp;", xml)
@@ -136,9 +151,40 @@ class Fill(unittest.TestCase):
         self.assertEqual(xml.count(rs.CHECKED), 1)
         self.assertNotIn(rs.MALE, xml.split("Code: ")[0])
         for combined in ("V3+G", "V3, G", ["V3", "G"]):
-            xml, _ = self.fill({"patients": [{"billing": combined}]})
-            self.assertEqual(xml.count(rs.CHECKED), 2, combined)
+            xml, warnings = self.fill({"patients": [{"billing": combined}]})
+            self.assertEqual(warnings, "")
+            checked = re.findall(rs.CHECKED + r"</w:t></w:r><w:r>.*?> (\w+)  <", xml)
+            self.assertEqual(checked, ["V3", "G"], combined)
+        # Negations, conflicts and unknown codes check nothing and warn.
+        for bad in ("V3 no G", "V2+V3", "V3+X", "G+G", ["V3", "maybe G"]):
+            xml, warnings = self.fill({"patients": [{"billing": bad}]})
+            self.assertEqual(xml.count(rs.CHECKED), 0, bad)
+            self.assertIn("billing", warnings, bad)
 
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(shutil.which("soffice"), "LibreOffice not installed")
+class Rendered(unittest.TestCase):
+    """Page counts from a real render, since automatic page breaks never
+    appear in the XML. Runs where LibreOffice is installed."""
+
+    def pages(self, data):
+        with tempfile.TemporaryDirectory() as d:
+            docx = pathlib.Path(d) / "sheet.docx"
+            rs.write_docx(docx, data)
+            subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", d, str(docx)],
+                           check=True, capture_output=True, timeout=120)
+            pdf = (pathlib.Path(d) / "sheet.pdf").read_bytes()
+            return len(re.findall(rb"/Type\s*/Page[^s]", pdf))
+
+    def test_page_counts(self):
+        self.assertEqual(self.pages(None), 1)
+        realistic = json.loads((FIXTURES / "realistic_patients.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.pages(realistic), 1)
+        sample = json.loads((SKILL / "examples" / "sample_patients.json").read_text(encoding="utf-8"))
+        self.assertEqual(self.pages(sample), 2)
+        names = {"patients": [{"name": "TEST, 1"}, {"name": "TESTPATIENT-EXAMPLE, Alex 2"}, {"name": "TEST, 3"}]}
+        self.assertEqual(self.pages(names), 1)

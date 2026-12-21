@@ -50,10 +50,12 @@ BLOCK_GAP = 160  # between patient blocks
 
 # One table per patient. Header and body share one grid so Word can't merge
 # or misalign them. Grid boundaries are the union of both rows' cell edges.
-GRID = [900, 3000, 1000, 300, 2100, 450, 3338]  # sums to 11088 (7.7")
-HEADER_SPANS = [1, 1, 2, 1, 2]  # Rm, Name, Age, Code, Billing
-BODY_SPANS = [3, 3, 1]  # left, middle, right
-LW, MW, RW = sum(GRID[0:3]), sum(GRID[3:6]), GRID[6]
+# Header: Rm 900, Name 3500, Age 1300, Code 2100, Billing 3288.
+# Body: left 4900, middle 2850, right 3338.
+GRID = [900, 3500, 500, 800, 2050, 50, 3288]  # sums to 11088 (7.7")
+HEADER_SPANS = [1, 1, 2, 2, 1]  # Rm, Name, Age, Code, Billing
+BODY_SPANS = [3, 2, 2]  # left, middle, right
+LW, MW, RW = sum(GRID[0:3]), sum(GRID[3:5]), sum(GRID[5:7])
 CELL_MARGIN = (20, 70, 20, 50)  # top, left, bottom, right
 HEADER_HEIGHT = 300
 BODY_HEIGHT = 4300  # 3 x (300 + 4300) + 2 x 160 fits the 14648 printable height
@@ -365,6 +367,12 @@ def middle_column(p, warn):
                             (("ANC", c.get("anc")), ("CrCl", 0))]:
         if text_width(a + ": ", 13, True) + text_width(s(va), TEXT) > PAIR_TAB - 60:
             warn(f"{a} value is too long for its slot and will push {b} out of line")
+    for b, vb in (("HR", v.get("hr")), ("RR", v.get("rr")), ("ESR", lab.get("esr")),
+                  ("Lact", lab.get("lactate")), ("CrCl", lab.get("crcl"))):
+        if text_width(b + ": ", 13, True) + text_width(s(vb), TEXT) > width - PAIR_TAB:
+            warn(f"{b} value is too long for its slot and will wrap")
+    if text_width("O2: ", 13, True) + text_width(s(v.get("o2")), TEXT) > width:
+        warn("O2 value is too long for its slot and will wrap")
     tmax = table([MW - 400], [row([cell([para(bold("Tmax: ", 17) + value(s(v.get("tmax")), 18, bold=True), line=220)],
                                          MW - 400, {k: OUT for k in ("top", "bottom", "left", "right")},
                                          shade="DDDDDD", valign="center")], 300)])
@@ -406,10 +414,24 @@ def right_column(p, warn):
     return col.parts + [spacer(space)]
 
 
-def billing_codes(v):
-    """Billing codes as a set: a list, or a string such as "V3", "V3+G" or "V3, G"."""
-    items = v if isinstance(v, (list, tuple)) else re.split(r"[+,/\s]+", s(v))
-    return {str(x).strip().upper() for x in items if str(x).strip()}
+BILLING_CODES = {"V2", "V3", "G"}
+
+
+def billing_codes(v, warn):
+    """Billing codes to check, from a list or a string such as "V3", "V3+G" or "V3, G".
+
+    Anything else, such as "V3 no G" or "V2+V3", checks nothing and warns, so
+    a negation or a typo never turns into a checked box.
+    """
+    if v is None or v == "" or v == []:
+        return set()
+    items = v if isinstance(v, (list, tuple)) else re.split(r"\s*[+,/]\s*", s(v).strip())
+    codes = [str(x).strip().upper() for x in items]
+    if (not codes or any(c not in BILLING_CODES for c in codes)
+            or len(set(codes)) != len(codes) or {"V2", "V3"} <= set(codes)):
+        warn("billing isn't one of V2, V3, G or V2/V3 plus G; no box is checked")
+        return set()
+    return set(codes)
 
 
 def patient(p, warn):
@@ -422,10 +444,15 @@ def patient(p, warn):
 
     sex = s(p.get("sex")).strip().upper()[:1]
     sex_mark = FEMALE if sex == "F" else MALE if sex == "M" else f"{FEMALE} {MALE}"
-    billing = billing_codes(p.get("billing"))
+    billing = billing_codes(p.get("billing"), warn)
     code = s(p.get("code"))
-    if wrapped_lines("Code: " + code, column_text_width(hw[3])) > 1:
-        warn("code status is long and will wrap in the header")
+    # A header cell that wraps makes the row taller and can push block 3 off the page.
+    for i, (field, lab, text, size, is_bold) in enumerate([
+            ("room", "Rm: ", s(p.get("room")), 15, False), ("name", "Name: ", s(p.get("name")), 17, True),
+            ("age", "Age: ", s(p.get("age")) + "   " + "MM", 15, False), ("code status", "Code: ", code, 13, False)]):
+        width = text_width(lab, LABEL, True) + text_width(text, size, is_bold)
+        if width > column_text_width(hw[i]):
+            warn(f"{field} is too long for the header and will wrap")
     header = row([
         top(0, bold("Rm: ") + value(s(p.get("room")), 15)),
         top(1, bold("Name: ") + value(s(p.get("name")), 17, bold=True)),

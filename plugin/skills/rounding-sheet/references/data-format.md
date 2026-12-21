@@ -62,5 +62,10 @@ When a column runs out of space, the script prints a warning such as
 name patients by their position in the list only, never by name or room.
 
 `sex` takes `F` or `M`; anything else prints both symbols for circling.
-`billing` takes a code or several: `"V3"`, `"V3+G"`, `"V3, G"` or `["V3", "G"]`.
-Each of `V2`, `V3` and `G` that appears is checked.
+`billing` takes `V2`, `V3` or `G`, or V2 or V3 plus G: `"V3+G"`, `"V3, G"` or
+`["V3", "G"]`. Anything else, such as `"V3 no G"` or `"V2+V3"`, checks no box
+and warns, so a negation or typo never becomes a checked box.
+
+The script also warns when a header field (room, name, age, code status) or a
+paired lab value is too long for its cell, because a wrapped cell makes the
+block taller.

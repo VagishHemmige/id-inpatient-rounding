@@ -1,6 +1,7 @@
 # Runs on every pull request and push to main:
 #  - the plugin's manifests agree on name and version (.github/scripts/check_versions.py)
-#  - the generator's tests pass, including the layout fingerprint
+#  - the generator's tests pass, including the layout fingerprint and
+#    page counts from a LibreOffice render
 #  - the blank template and the fictional sample build
 
 on:
@@ -22,6 +23,11 @@ jobs:
 
       - name: Check manifest names and versions
         run: python3 .github/scripts/check_versions.py
+
+      - name: Install LibreOffice for the rendered page-count tests
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends libreoffice-writer fonts-liberation
 
       - name: Run tests
         run: python3 -m unittest discover tests -v

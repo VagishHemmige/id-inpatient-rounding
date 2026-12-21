@@ -1,0 +1,40 @@
+# Tests the review gate's script (chatgpt-review-gate.yaml) under Node with
+# mocked GitHub calls, then removes each safeguard in turn and checks that the
+# tests catch it (.github/gate-tests/). Runs the PR's own copy of the gate and
+# tests with a read-only token; nothing here talks to the GitHub API.
+# Runs only when the gate or its tests change. If this check is ever made
+# required before merging, remove the paths filter, since a required check
+# that never starts blocks the merge.
+on:
+  pull_request:
+    paths:
+      - ".github/workflows/chatgpt-review-gate.yaml"
+      - ".github/workflows/review-gate-tests.yaml"
+      - ".github/gate-tests/**"
+  push:
+    branches: [main, master]
+    paths:
+      - ".github/workflows/chatgpt-review-gate.yaml"
+      - ".github/workflows/review-gate-tests.yaml"
+      - ".github/gate-tests/**"
+  workflow_dispatch:
+
+name: review-gate-tests.yaml
+
+permissions: read-all
+
+jobs:
+  gate-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Gate tests
+        run: node --test .github/gate-tests/gate.test.mjs
+
+      - name: Mutation check
+        run: node .github/gate-tests/mutate.mjs

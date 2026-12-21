@@ -1,0 +1,277 @@
+# Sets three commit statuses on the head commit of every open pull request:
+# "ChatGPT review", "Gemini review" and "Claude review". Each is pending until
+# that reviewer's automated review of that exact commit has been posted, then
+# success, except that the PR's own author is exempt (see "Author" below). Make
+# all three statuses required for main in a branch ruleset, and GitHub will
+# not merge a pull request whose latest push has not been reviewed by the two
+# AIs that didn't write it (with the shared-head exception under "Known
+# limitation" below).
+#
+# ChatGPT:
+# A comment counts as the review of the head commit only if
+# - its first line is the review's heading ("Automated ChatGPT review", or
+#   this repository's "ChatGPT review" or "ChatGPT follow-up", in bold or as a
+#   Markdown heading, with or without a suffix such as " · head `abc1234`")
+#   or the review's marker, and
+# - one of its lines is exactly the marker naming the current head:
+#   <!-- id-rounding-review:<head sha>:<base sha> -->
+# A review of an earlier commit, or a reply that quotes a review, does not
+# count: every push needs its own review.
+#
+# Gemini (Antigravity) and Claude: a comment counts as the review of the head
+# commit only if its first line is the reviewer's heading, optionally quoted
+# or in italics, and one of its lines is exactly (ignoring case) its marker:
+# - Gemini: "Automated review by Antigravity (Gemini)" and
+#   <!-- antigravity-pr-review:<owner>/<repo>:<PR number>:<head sha> -->
+# - Claude: "Automated review by Claude" and
+#   <!-- claude-pr-review:<owner>/<repo>:<PR number>:<head sha> -->
+#
+# For all three: after a pull request is retargeted to another branch, only a
+# review posted after the retarget counts. The ChatGPT marker's second sha
+# (the revision the review was read against) is not required to be main's
+# current head, so merging another PR does not force a new review.
+#
+# Only comments from accounts with write access count (author association
+# OWNER, MEMBER or COLLABORATOR): on a public repository anyone can comment,
+# so anyone could otherwise copy a marker. Within those accounts the gate
+# still cannot prove who wrote a comment: the review automations and Claude
+# post as the same account.
+#
+# Author: the PR body may name the AI that wrote the PR in one line of its
+# own, outside fenced code blocks:
+#   <!-- pr-author: claude -->   (or chatgpt, gemini; any letter case)
+# That reviewer's status is then set to success with the description
+# "Exempt: written by <name>", never "Reviewed", even if it also posts a
+# review. The line counts only when the PR was opened by an account with write
+# access (as above), and only if the body has exactly one such line with a
+# known name; otherwise nobody is exempt and all three reviews are needed. A
+# PR the maintainer writes carries no author line. Editing the PR body re-runs
+# the gate.
+#
+# Trigger: pull_request_target runs the default branch's copy of this
+# workflow (main's, even for a PR targeting another branch), so a PR that
+# changes the gate is judged by the gate already on main. The script only
+# reads PR metadata and comments through the API; it never checks out or runs
+# code from the PR, and no PR field is interpolated into a shell.
+# workflow_dispatch runs the copy on the branch it is started from; only
+# accounts with write access can start it.
+#
+# From 2 December 2026 GitHub blocks pull_request_target in public
+# repositories unless an Actions event policy allows it (Settings > Actions >
+# Policies, scoped to this workflow file). Without that policy, pushes and PR
+# body edits start no run; the statuses are still set when a review comment
+# arrives, so a new head stays unmergeable until then, but an edited author
+# line takes effect only at the next comment or workflow_dispatch.
+#
+# Each run first sets all three statuses to pending, then to their results.
+# Once those three pending writes have succeeded, a run that fails cannot leave
+# an earlier success in place. If reading the PR fails, no status changes. If
+# a pending write fails, the statuses already reset stay pending and the
+# others keep their previous state, which may be an earlier success.
+#
+# Tests: .github/gate-tests/ runs this script under Node with mocked GitHub
+# calls (review-gate-tests.yaml).
+#
+# Known limitation: a commit status belongs to the commit, not the pull
+# request. If two open pull requests share the same head commit, a review on
+# one can set the status the other shows (VagishHemmige/usRds#139). This is rare here (it needs
+# two PRs from the same branch or identical heads); until it is handled, check
+# such PRs by hand.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review, edited]
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number to recheck"
+        required: true
+
+name: chatgpt-review-gate.yaml
+
+permissions:
+  statuses: write
+  pull-requests: read
+  issues: read
+
+concurrency:
+  group: chatgpt-review-gate-${{ github.event.pull_request.number || github.event.issue.number || github.event.inputs.pr }}
+  # A running check is not cancelled; a newer queued run may still replace an
+  # older queued one. Each run reads the current state, so the last one to
+  # finish is right.
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    # Comments on issues, as opposed to pull requests, are ignored.
+    if: github.event_name != 'issue_comment' || github.event.issue.pull_request
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/github-script@v7
+        with:
+          script: |
+            const number = Number(
+              context.payload.pull_request?.number ??
+              context.payload.issue?.number ??
+              context.payload.inputs?.pr
+            );
+            const { owner, repo } = context.repo;
+
+            // Always read the current head and body: a comment event carries
+            // no sha, and a later push or edit may have changed them since
+            // this run began. Never use context.sha, which is the base branch
+            // under pull_request_target.
+            const { data: pr } = await github.rest.pulls.get({
+              owner, repo, pull_number: number
+            });
+            const sha = pr.head.sha;
+            const short = sha.slice(0, 7);
+
+            // A closed pull request publishes nothing: its head may be the
+            // head of an open one, whose statuses it would overwrite.
+            if (pr.state !== "open") {
+              core.info(`PR #${number} is ${pr.state}; no status published`);
+              return;
+            }
+
+            const reviewers = [
+              { context: "ChatGPT review", key: "chatgpt", name: "ChatGPT" },
+              { context: "Gemini review", key: "gemini", name: "Gemini" },
+              { context: "Claude review", key: "claude", name: "Claude" }
+            ];
+            const setStatus = (context, state, description) =>
+              github.rest.repos.createCommitStatus({
+                owner, repo, sha, context, state, description
+              });
+
+            // Pending first, so a run that fails after these writes leaves no
+            // stale success.
+            for (const r of reviewers) {
+              await setStatus(r.context, "pending", `Checking ${short}`);
+            }
+
+            const trusted = new Set(["OWNER", "MEMBER", "COLLABORATOR"]);
+
+            // The PR's author, from one line of its own in the body, outside
+            // fenced code blocks (up to three leading spaces, as in Markdown).
+            // Every such line is counted before its name is checked, so an
+            // unknown name ("gpt-4") beside a known one still blocks the
+            // exemption.
+            const authorLine = /^ {0,3}<!--\s*pr-author\s*:(.*?)-->\s*$/i;
+            // Fences as in CommonMark: an opening backtick fence has no
+            // backtick after it; a closing fence uses the same character, is
+            // at least as long, and has nothing but spaces after it.
+            const fenceOpen = /^ {0,3}(?:(`{3,})[^`]*|(~{3,}).*)$/;
+            const fenceClose = /^ {0,3}(`{3,}|~{3,})\s*$/;
+            const findAuthor = () => {
+              if (!trusted.has(pr.author_association)) {
+                return { key: null, why: `PR opened with association ${pr.author_association}` };
+              }
+              const found = [];
+              let fence = null;
+              for (const line of (pr.body || "").split(/\r?\n/)) {
+                if (fence !== null) {
+                  const close = line.match(fenceClose);
+                  if (close && close[1][0] === fence[0] &&
+                      close[1].length >= fence.length) {
+                    fence = null;
+                  }
+                  continue;
+                }
+                const open = line.match(fenceOpen);
+                if (open) {
+                  fence = open[1] ?? open[2];
+                  continue;
+                }
+                const m = line.match(authorLine);
+                if (m) found.push(m[1].trim().toLowerCase());
+              }
+              if (found.length === 0) return { key: null, why: "no author line" };
+              if (found.length > 1) {
+                return { key: null, why: `${found.length} author lines` };
+              }
+              if (!reviewers.some(r => r.key === found[0])) {
+                return { key: null, why: `unknown author "${found[0]}"` };
+              }
+              return { key: found[0], why: "author line" };
+            };
+            const author = findAuthor();
+            core.info(`PR #${number}: author ${author.key ?? "none"} (${author.why})`);
+
+            const comments = await github.paginate(
+              github.rest.issues.listComments,
+              { owner, repo, issue_number: number, per_page: 100 }
+            );
+            const linesOf = body =>
+              body.split(/\r?\n/).map(l => l.trim()).filter(l => l);
+
+            const heading =
+              /^(#{1,6}\s+|\*\*)(Automated ChatGPT review|ChatGPT (review|follow-up)(?![A-Za-z]))/;
+            const anyMarker = /^<!-- id-rounding-review:[0-9a-f]{40}:[0-9a-f]{40} -->$/;
+            const headMarker = new RegExp(
+              `^<!-- id-rounding-review:${sha}:[0-9a-f]{40} -->$`
+            );
+            const isChatGPTReview = body => {
+              const lines = linesOf(body);
+              if (lines.length === 0) return false;
+              return (heading.test(lines[0]) || anyMarker.test(lines[0])) &&
+                lines.some(l => headMarker.test(l));
+            };
+
+            // Gemini and Claude: heading on the first line, and the marker
+            // compared exactly, ignoring case (no regex built from names).
+            const headedReview = (headingPattern, markerName) => {
+              const marker =
+                `<!-- ${markerName}:${owner}/${repo}:${number}:${sha} -->`.toLowerCase();
+              return body => {
+                const lines = linesOf(body);
+                if (lines.length === 0) return false;
+                return headingPattern.test(lines[0]) &&
+                  lines.some(l => l.toLowerCase() === marker);
+              };
+            };
+            const isGeminiReview = headedReview(
+              /^(>\s*)?[*_]*Automated review by Antigravity \(Gemini\)/,
+              "antigravity-pr-review"
+            );
+            const isClaudeReview = headedReview(
+              /^(>\s*)?[*_]*Automated review by Claude(?![A-Za-z])/,
+              "claude-pr-review"
+            );
+
+            // After a retarget, only a review posted later counts.
+            const events = await github.paginate(
+              github.rest.issues.listEvents,
+              { owner, repo, issue_number: number, per_page: 100 }
+            );
+            const retargets = events
+              .filter(e => e.event === "base_ref_changed")
+              .map(e => Date.parse(e.created_at));
+            const since = retargets.length ? Math.max(...retargets) : 0;
+
+            const reviewedBy = test => comments.some(c =>
+              trusted.has(c.author_association) &&
+              test(c.body || "") && Date.parse(c.created_at) > since
+            );
+            const reviewTests = {
+              chatgpt: isChatGPTReview,
+              gemini: isGeminiReview,
+              claude: isClaudeReview
+            };
+
+            for (const r of reviewers) {
+              let state, description;
+              if (r.key === author.key) {
+                state = "success";
+                description = `Exempt: written by ${r.name}`;
+              } else if (reviewedBy(reviewTests[r.key])) {
+                state = "success";
+                description = `Reviewed ${short}`;
+              } else {
+                state = "pending";
+                description = `Waiting for the review of ${short}`;
+              }
+              await setStatus(r.context, state, description);
+              core.info(`PR #${number} at ${sha}: ${r.context}: ${description}`);
+            }

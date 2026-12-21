@@ -364,7 +364,18 @@ def safe_path(path):
 
 
 def path_findings(path):
-    return check_text_line(re.sub(r"[/_-]", " ", path))
+    """Findings for a file path, read two ways and deduplicated.
+
+    Hyphens are kept in one pass, for patterns that need them (SSNs, ISO
+    dates), and read as separators in the other, for numbers joined to words
+    by a hyphen (notes-00482913).
+    """
+    found = []
+    for text in (re.sub(r"[/_]", " ", path), re.sub(r"[/_-]", " ", path)):
+        for finding in check_text_line(text):
+            if finding not in found:
+                found.append(finding)
+    return found
 
 
 def report(location, kind, message, line, file_for_annotation):

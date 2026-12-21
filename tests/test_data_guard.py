@@ -306,6 +306,23 @@ class Guard(unittest.TestCase):
         self.assertEqual(code, 1, out)
         self.assertIn("resolution.md (as of commit", out)
 
+    def test_hyphenated_ssn_and_date_file_names_withheld(self):
+        for stem in ("000-" + "00-0000", "DOB_1900" + "-01-01"):
+            for suffix in (".txt", ".pdf"):
+                with self.subTest(name=stem + suffix):
+                    name = stem + suffix
+                    base = self.git("rev-parse", "HEAD").strip()
+                    self.write(name, "harmless\n")
+                    self.commit()
+                    code, out = self.run_guard()
+                    self.assertEqual(code, 1, out)
+                    self.assertNotIn(stem, out)
+                    self.git("rm", "-q", name)
+                    self.commit()
+                    code, out = self.run_guard("--range", base + "..HEAD")
+                    self.assertEqual(code, 1, out)
+                    self.assertNotIn(stem, out)
+
     @unittest.skipIf(os.name == "nt", "symlinks")
     def test_symlink_replaced_by_file_then_deleted(self):
         base = self.git("rev-parse", "HEAD").strip()

@@ -32,4 +32,4 @@ The data format is described in [`data-format.md`](https://github.com/VagishHemm
 
 ## Changing the layout
 
-The script is the source of truth for the layout; the Word file is generated from it. A change such as "imaging gets 8 lines instead of 6" is a one-line edit near the top of `rounding_sheet.py`, made through a pull request. A test holds a fingerprint of the blank layout, so an unintended layout change fails the check.
+The script is the source of truth for the layout; the Word file is generated from it. A change such as "micro gets 8 lines instead of 6" is a one-line edit near the top of `rounding_sheet.py`, made through a pull request. A test holds a fingerprint of the blank layout, so an unintended layout change fails the check.

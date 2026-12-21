@@ -30,7 +30,7 @@ SKILL = ROOT / "plugin" / "skills" / "rounding-sheet"
 sys.path.insert(0, str(SKILL / "scripts"))
 import rounding_sheet as rs  # noqa: E402
 
-LAYOUT_SHA256 = "b5ab9d8ca273e82aa023e902d440e872cf320d568650ed3d36f2181a479061eb"
+LAYOUT_SHA256 = "e414e606b6593930d69778e363c59c3e7e9359e80860a2472167b0eb63f102d6"
 
 
 def body(xml):
@@ -152,6 +152,12 @@ class Fill(unittest.TestCase):
         self.assertIn("BMP or CBC value is too long", warnings)
         self.assertIn("vitals and labs column is too long", warnings)
 
+    def test_lfts_and_levels_accept_lists_and_line_breaks(self):
+        for levels in (["LEVEL-A 480", "LEVEL-B 8.4"], "LEVEL-A 480\nLEVEL-B 8.4"):
+            xml, _ = self.fill({"patients": [{"labs": {"levels": levels}}]})
+            self.assertIn("LEVEL-A 480; LEVEL-B 8.4", xml)
+            self.assertNotIn("[", xml.split("Levels: ")[1][:400])
+
     def test_text_is_escaped(self):
         xml, _ = self.fill({"patients": [{"name": "A <b> & \"c\""}]})
         self.assertIn("A &lt;b&gt; &amp;", xml)
@@ -175,9 +181,6 @@ class Fill(unittest.TestCase):
             self.assertEqual(xml.count(rs.CHECKED), 0, bad)
             self.assertIn("billing", warnings, bad)
 
-
-if __name__ == "__main__":
-    unittest.main()
 
 
 @unittest.skipUnless(shutil.which("soffice"), "LibreOffice not installed")
@@ -206,3 +209,7 @@ class Rendered(unittest.TestCase):
         self.assertEqual(self.pages(sample), 2)
         names = {"patients": [{"name": "TEST, 1"}, {"name": "TESTPATIENT-EXAMPLE, Alex 2"}, {"name": "TEST, 3"}]}
         self.assertEqual(self.pages(names), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

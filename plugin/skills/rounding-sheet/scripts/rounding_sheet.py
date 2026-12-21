@@ -401,7 +401,8 @@ RENDER_MARGIN = 200  # room for one more line of renderer difference
 
 
 def pairs(*items):
-    runs = "".join(bold(n + ": ", 13) + value(s(v)) + run("\t", 13, font=None) for n, v in items)
+    tab = run("\t", 13, font=None)
+    runs = tab.join(bold(n + ": ", 13) + value(s(v)) for n, v in items)
     return para(runs, before=30, line=190, tabs=[PAIR_TAB])
 
 
@@ -409,12 +410,14 @@ def middle_column(p, warn):
     v, lab, c = p.get("vitals") or {}, p.get("labs") or {}, p.get("cbc") or {}
     width = column_text_width(MW)
     # A left value that reaches the tab stop pushes the right label out of line.
-    for (a, va), (b, _) in [(("T", v.get("t")), ("HR", 0)), (("BP", v.get("bp")), ("RR", 0)),
-                            (("CRP", lab.get("crp")), ("ESR", 0)), (("PCT", lab.get("pct")), ("Lact", 0)),
-                            (("ANC", c.get("anc")), ("CrCl", 0))]:
+    pairs_left = [(("T", v.get("t")), ("HR", 0)), (("BP", v.get("bp")), ("RR", 0)),
+                  (("CRP", lab.get("crp")), ("ESR", 0)), (("PCT", lab.get("pct")), ("Lact", 0)),
+                  (("ANC", c.get("anc")), ("CrCl", 0))]
+    extra_lines = 0  # wrapped lines beyond the one each row is given
+    for (a, va), (b, _) in pairs_left:
         if text_width(a + ": ", 13, True) + text_width(s(va), TEXT) > PAIR_TAB - 60:
             warn(f"{a} value is too long for its slot and will push {b} out of line")
-    extra_lines = 0  # wrapped lines beyond the one each row is given
+            extra_lines += 1  # the pushed label can wrap onto a second line
     for b, vb in (("HR", v.get("hr")), ("RR", v.get("rr")), ("ESR", lab.get("esr")),
                   ("Lact", lab.get("lactate")), ("CrCl", lab.get("crcl"))):
         if text_width(b + ": ", 13, True) + text_width(s(vb), TEXT) > width - PAIR_TAB:
@@ -428,11 +431,13 @@ def middle_column(p, warn):
                                          shade="DDDDDD", valign="center")], 300)])
     free = []
     for name, val in (("LFTs", lab.get("lfts")), ("Levels", lab.get("levels"))):
-        n = wrapped_lines(name + ": " + s(val), width)
+        # Lists and line breaks are joined with "; " so each stays readable.
+        text = "; ".join(lines(val))
+        n = wrapped_lines(name + ": " + text, width)
         if n > 2:
             warn(f"{name} runs to {n} lines; it has room for 2")
         extra_lines += n - 1
-        free.append(para(bold(name + ": ", 13) + value(s(val)), before=30, line=190))
+        free.append(para(bold(name + ": ", 13) + value(text), before=30, line=190))
     # Fixed rows (label, Tmax box, 8 paired rows, LFTs, Levels, both diagrams)
     # plus wrapped lines, against the block's height less a margin for
     # differences between renderers.
@@ -570,7 +575,7 @@ def header_xml(data):
     date = s(data.get("date")) or "______________"
     attending = s(data.get("attending")) or "______________"
     runs = bold("INFECTIOUS DISEASES \u2014 DAILY ROUNDS", 16) + bold(f"        DATE {date}        ATTENDING {attending}", 16)
-    return f"{XML}<w:hdr {W_NS} {R_NS}>{para(runs)}</w:hdr>"
+    return f"{XML}<w:hdr {W_NS} {R_NS}>{para(runs, line=220)}</w:hdr>"
 
 
 STYLES = (

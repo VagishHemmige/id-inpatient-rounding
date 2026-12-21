@@ -16,3 +16,64 @@
   under `plugin/` and in the site pages' "Written for" lines.
   `python3 .github/scripts/check_versions.py` checks them.
 - **Changes go through pull requests** to `main`.
+
+## Documents
+
+- When recreating an existing document, match its appearance, dimensions,
+  typography, spacing, alignment and pagination as closely as possible.
+- Generate documents from code so they can be rebuilt. Keep one source of
+  truth for shared components.
+- Render every generated document and look at it. Code that runs without
+  errors doesn't prove the document is right.
+- Check blank and filled documents, including realistic amounts of clinical
+  information and unusually long entries.
+- Consider printing, handwriting space, legibility, and use on screens and
+  tablets.
+- Keep the website and documentation in step with what the plugin actually
+  does. Label features as implemented, tested, experimental or planned.
+
+## Testing
+
+- Use realistic fictional cases that match the length and complexity of real
+  inpatient records.
+- Cover ordinary workflows and hard cases: incomplete records, conflicting
+  information, multiple organisms, changing antimicrobial regimens, pending
+  results and long stays.
+- Test over time where it matters. A workflow that works on hospital day 1
+  can fail after a week of accumulated information.
+- Judge clinical accuracy, information lost, usability, time, number of
+  interactions and how much manual correction is needed.
+- Test single components and whole workflows. When using separate agents to
+  play users or reviewers, give each only what its role would know.
+- Record reproducible failures, and separate plugin defects from limits of the
+  model or platform.
+- Installing and using the plugin on each platform is the real test. Don't
+  claim a platform works just because the code or manifest looks compatible.
+
+## Code Review Rules
+
+These apply to automatic reviews by Codex, and to any agent asked to review a
+pull request.
+
+- Skip pull requests created by ChatGPT or Codex. Review those created by
+  Claude, Gemini and people.
+- Use the review rules on the target branch. A pull request that changes these
+  rules is reviewed under the current ones.
+- Review the whole change the first time. On later commits, look at what is
+  new, what it affects downstream, and whether earlier findings were fixed.
+  Don't repeat a finding that is unchanged since your last review.
+- Consider clinical correctness, fidelity to the source, privacy, patient
+  separation, usability, document layout, maintainability, cross-platform
+  support, tests, documentation and packaging, as they apply.
+- Check each finding against the code. Where you can, run the tests and look
+  at the generated documents, using fictional data only.
+- Separate defects the change introduces from earlier limitations, deliberate
+  design decisions and unfinished work. Match the depth of review to the size
+  and risk of the change; an intermediate pull request doesn't have to be
+  release-ready.
+- For each finding give its severity, location, consequence and a suggested
+  fix. Keep important defects apart from optional improvements.
+- Say what you checked and what you couldn't verify.
+- Make sure the commit you reviewed is still the latest before you post.
+- Only comment. Don't push commits, approve, merge or close pull requests. The
+  maintainer decides which findings to act on.

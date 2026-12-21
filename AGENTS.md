@@ -4,6 +4,9 @@
   rooms or clinical details of real people to any file, commit, issue or pull
   request. Test and example data must be obviously fictional (names such as
   `TESTPATIENT, Alpha`).
+  `python3 .github/scripts/check_no_patient_data.py` runs in CI on every
+  commit of a pull request; run it before pushing. If it flags fictional
+  data, make the example more obviously fictional rather than weakening it.
 - **Don't commit generated files.** `.docx` and `.pdf` are gitignored. Built
   sheets are attached to GitHub releases by `.github/workflows/release.yml`.
 - **The script is the source of truth.** Change the layout in

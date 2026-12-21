@@ -7,9 +7,10 @@
 - **Don't commit generated files.** `.docx` and `.pdf` are gitignored. Built
   sheets are attached to GitHub releases by `.github/workflows/release.yml`.
 - **The script is the source of truth.** Change the layout in
-  `plugin/skills/rounding-sheet/scripts/rounding_sheet.py`, render the blank
-  sheet and look at it, then update `LAYOUT_SHA256` in
-  `tests/test_rounding_sheet.py` with the hash the failing test prints.
+  `plugin/skills/rounding-sheet/scripts/rounding_sheet.py` (fonts, line
+  heights, lab diagrams and the Word package are shared in `sheet_common.py`
+  beside it), render the blank sheet and look at it, then update
+  `LAYOUT_SHA256` in `tests/test_rounding_sheet.py` with the hash the failing test prints.
 - **Standard library only.** The script must run with plain Python 3.8+ so it
   works in Claude, ChatGPT and Gemini sandboxes without installing anything.
 - **Versions.** When the version changes, change it in all four manifests

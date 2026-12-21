@@ -29,6 +29,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 SKILL = ROOT / "plugin" / "skills" / "rounding-sheet"
 sys.path.insert(0, str(SKILL / "scripts"))
 import rounding_sheet as rs  # noqa: E402
+import sheet_common as sc  # noqa: E402
 
 LAYOUT_SHA256 = "e414e606b6593930d69778e363c59c3e7e9359e80860a2472167b0eb63f102d6"
 
@@ -174,17 +175,17 @@ class Fill(unittest.TestCase):
 
     def test_billing_and_sex(self):
         xml, _ = self.fill({"patients": [{"billing": "v3", "sex": "f"}]})
-        self.assertEqual(xml.count(rs.CHECKED), 1)
+        self.assertEqual(xml.count(sc.CHECKED), 1)
         self.assertNotIn(rs.MALE, xml.split("Code: ")[0])
         for combined in ("V3+G", "V3, G", ["V3", "G"]):
             xml, warnings = self.fill({"patients": [{"billing": combined}]})
             self.assertEqual(warnings, "")
-            checked = re.findall(rs.CHECKED + r"</w:t></w:r><w:r>.*?> (\w+)  <", xml)
+            checked = re.findall(sc.CHECKED + r"</w:t></w:r><w:r>.*?> (\w+)  <", xml)
             self.assertEqual(checked, ["V3", "G"], combined)
         # Negations, conflicts and unknown codes check nothing and warn.
         for bad in ("V3 no G", "V2+V3", "V3+X", "G+G", ["V3", "maybe G"]):
             xml, warnings = self.fill({"patients": [{"billing": bad}]})
-            self.assertEqual(xml.count(rs.CHECKED), 0, bad)
+            self.assertEqual(xml.count(sc.CHECKED), 0, bad)
             self.assertIn("billing", warnings, bad)
 
 

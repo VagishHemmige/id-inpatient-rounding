@@ -27,7 +27,8 @@
 #   <!-- claude-pr-review:<owner>/<repo>:<PR number>:<head sha> -->
 #
 # For all three, the heading and marker are read only outside fenced code
-# blocks, so a format example in a code block never counts.
+# blocks, and the marker line must start at column one (an indented one may be
+# code, for example in a list item), so a format example never counts.
 #
 # For all three: after a pull request is retargeted to another branch, only a
 # review posted after the retarget counts, even if the PR is later retargeted
@@ -220,8 +221,12 @@ jobs:
               { owner, repo, issue_number: number, per_page: 100 }
             );
             // Review headings and markers are read outside fenced code only.
+            // Leading spaces are kept: a marker line must start at column
+            // one, since an indented one may be code (in a list item, say).
+            // The heading is the first non-blank line, leading spaces removed.
             const linesOf = body =>
-              unfencedLines(body).map(l => l.trim()).filter(l => l);
+              unfencedLines(body).map(l => l.trimEnd()).filter(l => l);
+            const firstOf = lines => lines[0].trimStart();
 
             const heading =
               /^(#{1,6}\s+|\*\*)(Automated ChatGPT review|ChatGPT (review|follow-up)(?![A-Za-z]))/;
@@ -232,7 +237,7 @@ jobs:
             const isChatGPTReview = body => {
               const lines = linesOf(body);
               if (lines.length === 0) return false;
-              return (heading.test(lines[0]) || anyMarker.test(lines[0])) &&
+              return (heading.test(firstOf(lines)) || anyMarker.test(lines[0])) &&
                 lines.some(l => headMarker.test(l));
             };
 
@@ -244,7 +249,7 @@ jobs:
               return body => {
                 const lines = linesOf(body);
                 if (lines.length === 0) return false;
-                return headingPattern.test(lines[0]) &&
+                return headingPattern.test(firstOf(lines)) &&
                   lines.some(l => l.toLowerCase() === marker);
               };
             };

@@ -409,3 +409,29 @@ test("retarget away and back: earlier reviews no longer count (documented)", asy
   assert.deepEqual(Object.values(states(await gate({ comments: later, events }))),
     [reviewed, reviewed, reviewed]);
 });
+
+test("an example indented under a list item does not count", async () => {
+  // Fences and marker indented four spaces: code to Markdown, not a review.
+  const markers = markersOf();
+  const indented = headingsOf().map((h, i) => ({
+    author_association: "OWNER", created_at: "2026-11-29T23:59:00Z",
+    body: `${h}\n\n1. Post the marker like this:\n\n    \`\`\`md\n    ${markers[i]}\n    \`\`\`\n`
+  }));
+  const bare = headingsOf().map((h, i) => ({
+    author_association: "OWNER", created_at: "2026-11-29T23:59:00Z",
+    body: `${h}\n\n- Example:\n\n    ${markers[i]}\n`
+  }));
+  for (const set of [indented, bare]) {
+    assert.deepEqual(Object.values(states(await gate({ comments: set }))),
+      [waiting, waiting, waiting]);
+  }
+});
+
+test("a heading with leading spaces and a marker with trailing spaces count", async () => {
+  const comments = allHead().map(c => {
+    const lines = c.body.split("\n");
+    return edit(c, { body: ["  " + lines[0], ...lines.slice(1).map(l => l.startsWith("<!--") ? l + "  " : l)].join("\n") });
+  });
+  assert.deepEqual(Object.values(states(await gate({ comments }))),
+    [reviewed, reviewed, reviewed]);
+});

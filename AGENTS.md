@@ -69,7 +69,8 @@ assistant named in the `pr-author` line is exempt ("Exempt: written by ...").
 Every push needs new reviews.
 
 A review comment counts only if its first line is the heading and one line of
-its own is exactly the marker. SHAs are the full 40 characters.
+its own, starting at column one, is exactly the marker. SHAs are the full 40
+characters.
 
 | Assistant | First line | Marker line |
 |---|---|---|
@@ -81,7 +82,7 @@ For example, a Claude review of PR 21 at head `0123…cdef` starts with
 `> *Automated review by Claude*` and contains the line
 `<!-- claude-pr-review:VagishHemmige/id-inpatient-rounding:21:0123456789abcdef0123456789abcdef01234567 -->`.
 A reply that quotes a review, a review of an earlier commit, or a marker
-inside a fenced code block doesn't count. After a PR is retargeted (even away
+inside a fenced code block or indented (as under a list item) doesn't count. After a PR is retargeted (even away
 and back to the same base), only reviews posted later count; push a new
 commit to get fresh ones.
 The workflow's header comment is the full specification and

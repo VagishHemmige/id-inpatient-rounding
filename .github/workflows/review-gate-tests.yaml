@@ -21,7 +21,8 @@ on:
 
 name: review-gate-tests.yaml
 
-permissions: read-all
+permissions:
+  contents: read
 
 jobs:
   gate-tests:

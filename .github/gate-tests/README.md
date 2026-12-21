@@ -25,5 +25,6 @@ node .github/gate-tests/mutate.mjs             # mutation check
 The gate, these tests and the mutation check are ported from the
 VagishHemmige/r-package-workflow template (as used in usRds and sRtr). This
 copy differs in two ways: the ChatGPT marker is `id-rounding-review`, and the
-ChatGPT heading may also be this repository's "ChatGPT review" or "ChatGPT
-follow-up". The last three tests in `gate.test.mjs` cover those.
+ChatGPT heading may also be this repository's "ChatGPT review", "ChatGPT
+re-review" or "ChatGPT follow-up". The tests under "This repository's review
+formats" in `gate.test.mjs` cover those.

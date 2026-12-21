@@ -10,8 +10,9 @@
 # ChatGPT:
 # A comment counts as the review of the head commit only if
 # - its first line is the review's heading ("Automated ChatGPT review", or
-#   this repository's "ChatGPT review" or "ChatGPT follow-up", in bold or as a
-#   Markdown heading, with or without a suffix such as " · head `abc1234`")
+#   this repository's "ChatGPT review", "ChatGPT re-review" or "ChatGPT
+#   follow-up", in bold or as a Markdown heading, with or without a suffix
+#   such as " · head `abc1234`")
 #   or the review's marker, and
 # - one of its lines is exactly the marker naming the current head:
 #   <!-- id-rounding-review:<head sha>:<base sha> -->
@@ -229,7 +230,7 @@ jobs:
             const firstOf = lines => lines[0].trimStart();
 
             const heading =
-              /^(#{1,6}\s+|\*\*)(Automated ChatGPT review|ChatGPT (review|follow-up)(?![A-Za-z]))/;
+              /^(#{1,6}\s+|\*\*)(Automated ChatGPT review|ChatGPT (review|re-review|follow-up)(?![A-Za-z]))/;
             const anyMarker = /^<!-- id-rounding-review:[0-9a-f]{40}:[0-9a-f]{40} -->$/;
             const headMarker = new RegExp(
               `^<!-- id-rounding-review:${sha}:[0-9a-f]{40} -->$`

@@ -435,3 +435,20 @@ test("a heading with leading spaces and a marker with trailing spaces count", as
   assert.deepEqual(Object.values(states(await gate({ comments }))),
     [reviewed, reviewed, reviewed]);
 });
+
+test("every ChatGPT heading used in this repository counts", async () => {
+  // First lines of ChatGPT comments on PRs #16 and #19, shas shortened.
+  const base = fixture("idr_chatgpt_review");
+  const withFirst = first => edit(base, { body: [first, ...base.body.split("\n").slice(1)].join("\n") });
+  for (const first of [
+    "**ChatGPT review · head `5d42290` against main `faee580`**",
+    "**ChatGPT review** · head `5d42290` · main `faee580`",
+    "**ChatGPT re-review** · head `5d42290` · main `faee580`",
+    "**ChatGPT follow-up · `5d42290` against main `faee580`**",
+    "**ChatGPT follow-up · head `5d42290` against main `faee580`**",
+    "**ChatGPT follow-up · additional filename case on `5d42290` against main `faee580`**"
+  ]) {
+    const r = await gate({ comments: [withFirst(first)] });
+    assert.deepEqual(states(r)["ChatGPT review"], reviewed, first);
+  }
+});

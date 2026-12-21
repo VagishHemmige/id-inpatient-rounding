@@ -359,7 +359,7 @@ def diagram_heights(p, warn):
     extra = diagram_extra_height(bmp_rows) + diagram_extra_height(cbc_rows)
     extra += sum(max(0, n * TEXT_PITCH - 2 * LAB_ROW) for n in spanning)
     if any(n > 1 for row_ in bmp_rows + cbc_rows for n in row_) or any(n > 2 for n in spanning):
-        warn("a BMP or CBC value is too long for its cell and will wrap; give the number only")
+        warn("a BMP or CBC value is too long for its cell and will wrap; drop standard units, keep signs and dates")
     return extra
 
 

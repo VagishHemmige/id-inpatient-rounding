@@ -66,8 +66,13 @@ name patients by their position in the list only, never by name or room.
 `["V3", "G"]`. Anything else, such as `"V3 no G"` or `"V2+V3"`, checks no box
 and warns, so a negation or typo never becomes a checked box.
 
-Give BMP and CBC values as numbers only (`"cr": 1.23`, not `"1.23 mg/dL (1/3)"`):
-each sits in a small diagram cell, and a wrapped cell makes the block taller.
+Keep BMP and CBC values compact: each sits in a small diagram cell, and a
+wrapped cell makes the block taller. Drop only what the cell already implies,
+such as the standard unit (`"cr": 1.23`, not `"1.23 mg/dL"`). Keep anything
+that changes the meaning: comparison signs (`"plt": "<5"` is not `"plt": 5`),
+a non-standard unit, or a date when the value isn't today's. If a value can't
+fit without losing that, leave it long, accept the warning, and tell the user
+which patient and value is over.
 
 The script also warns when a header field (room, name, age, code status) or a
 paired lab value is too long for its cell, because a wrapped cell makes the

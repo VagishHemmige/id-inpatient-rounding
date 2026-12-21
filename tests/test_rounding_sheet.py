@@ -158,6 +158,12 @@ class Fill(unittest.TestCase):
             self.assertIn("LEVEL-A 480; LEVEL-B 8.4", xml)
             self.assertNotIn("[", xml.split("Levels: ")[1][:400])
 
+    def test_bounded_values_stay_distinct(self):
+        xml, warnings = self.fill({"patients": [{"cbc": {"plt": "<5"}}, {"cbc": {"plt": 5}}]})
+        self.assertEqual(warnings, "")
+        self.assertIn("&lt;5</w:t>", xml)
+        self.assertIn(">5</w:t>", xml)
+
     def test_text_is_escaped(self):
         xml, _ = self.fill({"patients": [{"name": "A <b> & \"c\""}]})
         self.assertIn("A &lt;b&gt; &amp;", xml)

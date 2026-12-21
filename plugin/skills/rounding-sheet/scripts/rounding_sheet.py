@@ -351,6 +351,10 @@ def cbc(c):
 
 
 PAIR_TAB = 1300
+# Label 200, Tmax box 330, 6 paired rows 6 x 220, LFTs and Levels 2 x 220,
+# fishbone and CBC 2 x 560 with 2 x 100 spacers, and a 60 spacer at the end.
+MIDDLE_FIXED_HEIGHT = 200 + 330 + 6 * 220 + 2 * 220 + 2 * 560 + 2 * 100 + 60
+RENDER_MARGIN = 200  # room for one more line of renderer difference
 
 
 def pairs(*items):
@@ -367,12 +371,15 @@ def middle_column(p, warn):
                             (("ANC", c.get("anc")), ("CrCl", 0))]:
         if text_width(a + ": ", 13, True) + text_width(s(va), TEXT) > PAIR_TAB - 60:
             warn(f"{a} value is too long for its slot and will push {b} out of line")
+    extra_lines = 0  # wrapped lines beyond the one each row is given
     for b, vb in (("HR", v.get("hr")), ("RR", v.get("rr")), ("ESR", lab.get("esr")),
                   ("Lact", lab.get("lactate")), ("CrCl", lab.get("crcl"))):
         if text_width(b + ": ", 13, True) + text_width(s(vb), TEXT) > width - PAIR_TAB:
             warn(f"{b} value is too long for its slot and will wrap")
+            extra_lines += 1
     if text_width("O2: ", 13, True) + text_width(s(v.get("o2")), TEXT) > width:
         warn("O2 value is too long for its slot and will wrap")
+        extra_lines += 1
     tmax = table([MW - 400], [row([cell([para(bold("Tmax: ", 17) + value(s(v.get("tmax")), 18, bold=True), line=220)],
                                          MW - 400, {k: OUT for k in ("top", "bottom", "left", "right")},
                                          shade="DDDDDD", valign="center")], 300)])
@@ -381,7 +388,14 @@ def middle_column(p, warn):
         n = wrapped_lines(name + ": " + s(val), width)
         if n > 2:
             warn(f"{name} runs to {n} lines; it has room for 2")
+        extra_lines += n - 1
         free.append(para(bold(name + ": ", 13) + value(s(val)), before=30, line=190))
+    # Fixed rows (label, Tmax box, 8 paired rows, LFTs, Levels, both diagrams)
+    # plus wrapped lines, against the block's height less a margin for
+    # differences between renderers.
+    height = MIDDLE_FIXED_HEIGHT + extra_lines * 190
+    if height > INNER_HEIGHT - RENDER_MARGIN:
+        warn("vitals and labs column is too long; shorten LFTs, Levels or a wrapped value")
     return [
         para(label("Vitals / Labs"), line=LABEL_PITCH),
         tmax,

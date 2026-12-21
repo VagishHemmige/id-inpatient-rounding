@@ -138,6 +138,15 @@ class Fill(unittest.TestCase):
         _, warnings = self.fill({"patients": [{"labs": {"crcl": 42}}]})
         self.assertEqual(warnings, "")
 
+    def test_crowded_labs_column_warns(self):
+        labs = {"lfts": "AST 412 ALT 388 ALP 290 Tbili 2.8 Dbili 1.9 INR 1.4 albumin 2.6",
+                "levels": "Vanc AUC 512 (1/3); tac 11.2 (1/3 AM); posa 1.4 (12/30)",
+                "crcl": "42 mL/min (1/2, adjusted wt)"}
+        _, warnings = self.fill({"patients": [{"labs": labs}]})
+        self.assertIn("vitals and labs column is too long", warnings)
+        _, warnings = self.fill({"patients": [{"labs": dict(labs, crcl=42)}]})
+        self.assertNotIn("vitals and labs column", warnings)
+
     def test_text_is_escaped(self):
         xml, _ = self.fill({"patients": [{"name": "A <b> & \"c\""}]})
         self.assertIn("A &lt;b&gt; &amp;", xml)
@@ -175,8 +184,12 @@ class Rendered(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             docx = pathlib.Path(d) / "sheet.docx"
             rs.write_docx(docx, data)
-            subprocess.run(["soffice", "--headless", "--convert-to", "pdf", "--outdir", d, str(docx)],
-                           check=True, capture_output=True, timeout=120)
+            # A throwaway profile, so a busy or broken default profile can't
+            # make soffice fail.
+            profile = (pathlib.Path(d) / "profile").as_uri()
+            subprocess.run(["soffice", f"-env:UserInstallation={profile}", "--headless",
+                            "--convert-to", "pdf", "--outdir", d, str(docx)],
+                           check=True, capture_output=True, timeout=180)
             pdf = (pathlib.Path(d) / "sheet.pdf").read_bytes()
             return len(re.findall(rb"/Type\s*/Page[^s]", pdf))
 

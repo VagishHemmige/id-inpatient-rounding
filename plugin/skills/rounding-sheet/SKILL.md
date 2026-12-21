@@ -43,8 +43,16 @@ python3 scripts/rounding_sheet.py --out ID_rounding_sheet.docx
    ```
 
 4. Read any `warning:` lines. Each names a patient by position in the list
-   (patient 1 is the first). Shorten that patient's text and run again,
-   because an overfull block pushes the next block onto another page.
+   (patient 1 is the first). There are two kinds:
+   - **Space warnings** (a column, section, header field or value is too long).
+     Shorten that patient's wording and run again, because an overfull block
+     pushes the next block onto another page. Keep dates, specimens,
+     negations, pending versus final status and current versus stopped
+     therapy; if it still can't fit faithfully, tell the user which patient
+     and section is over instead of dropping content.
+   - **Billing warnings** (the billing value isn't V2, V3, G or V2/V3 plus G).
+     Don't pick a code to make the warning go away. Leave billing out of the
+     JSON, so its boxes print blank, and tell the user it needs their choice.
 5. If you can, render the file to PDF or an image and look at it before you
    hand it over (for example `soffice --headless --convert-to pdf`).
 6. Give the user the .docx.

@@ -1,0 +1,49 @@
+# Fails any push or pull request that would add something that looks like real
+# patient data: names that aren't placeholders, MRN- and DOB-like strings,
+# ages over 89, clinical document formats, and images that still carry
+# metadata. The check is .github/scripts/check_no_patient_data.py, which can
+# also be run locally from the repository root before pushing.
+#
+# On a pull request it checks every commit in the pull request, not only the
+# final tree, because data added and then deleted stays in the history after
+# a merge. It also checks the pull request's title and body. Findings name
+# the rule and the place, never the matched text, so the log holds no copy.
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+  push:
+    branches: main
+  workflow_dispatch:
+
+name: Data guard
+
+permissions:
+  contents: read
+
+jobs:
+  data-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository with history
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Check for patient data
+        env:
+          EVENT: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: |
+          args=()
+          if [ "$EVENT" = "pull_request" ]; then
+            args+=(--range "$PR_BASE..$PR_HEAD")
+            # The title and body are read from the event file inside the
+            # check. Passing them through env would print them in the log.
+            args+=(--github-event "$GITHUB_EVENT_PATH")
+          elif [ "$EVENT" = "push" ] && [ -n "$PUSH_BEFORE" ] && ! [[ "$PUSH_BEFORE" =~ ^0+$ ]]; then
+            args+=(--range "$PUSH_BEFORE..$GITHUB_SHA")
+          fi
+          python3 .github/scripts/check_no_patient_data.py "${args[@]}"

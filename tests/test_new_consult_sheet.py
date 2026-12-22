@@ -22,7 +22,7 @@ SCRIPTS = ROOT / "plugin" / "skills" / "new-consult" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import new_consult_sheet as nc  # noqa: E402
 
-LAYOUT_SHA256 = ""
+LAYOUT_SHA256 = "6c6913be64381857930d6511205b126f361967dbe2bdc753a872450f23eedd93"
 
 
 def body(xml):

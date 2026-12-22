@@ -1,0 +1,151 @@
+{
+  "_about": [
+    "Review comments from VagishHemmige/usRds#138, trimmed to their first and",
+    "last lines (\"[trimmed]\" marks the cut). Real comments unless 'source' says",
+    "otherwise. The tests replace 'usrds-automated-review' and",
+    "'VagishHemmige/usRds' with the constants at the top of gate.test.mjs, so",
+    "the same fixtures serve another repository's copy.",
+    "The 'idr_' entries come from this repository's PR #19, with the head sha in the marker rewritten to the tests' head."
+  ],
+  "chatgpt_head": {
+    "source": "issuecomment-7264863046",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:58:12Z",
+    "body": [
+      "**Automated ChatGPT review**",
+      "Reviewed the pushed GitHub revision `claude/gemini-review-gate @ 5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6` against `master @ faee580ae44fb87f6bb8992510d19b348e444140`, the merge base and revision of the governing AGENTS.md and REVIEWING.md.",
+      "<!-- usrds-automated-review:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6:faee580ae44fb87f6bb8992510d19b348e444140 -->",
+      "",
+      "[trimmed]",
+      "",
+      "**Verdict.** No outstanding finding in the closed-PR fix or its documentation."
+    ]
+  },
+  "chatgpt_earlier": {
+    "source": "issuecomment-7264641325",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:40:39Z",
+    "body": [
+      "## Automated ChatGPT review",
+      "<!-- usrds-automated-review:b5553dd090bb695e60a87f715c6b13c452f27fa8:faee580ae44fb87f6bb8992510d19b348e444140 -->",
+      "",
+      "GitHub `claude/gemini-review-gate @ b5553dd090bb695e60a87f715c6b13c452f27fa8`, targeting `master @ faee580ae44fb87f6bb8992510d19b348e444140`.",
+      "[trimmed]",
+      "",
+      "**Verdict.** The rollback matches the chosen scope. Tighten the closed-PR handling before relying on the documented manual fallback."
+    ]
+  },
+  "gemini_head": {
+    "source": "issuecomment-7264864731",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:58:20Z",
+    "body": [
+      "> *Automated review by Antigravity (Gemini) — AI-assisted review note, not formal approval or merge.*",
+      "",
+      "**Scope & policy:** Follow-up review of GitHub PR #138 (`claude/gemini-review-gate` at `5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6`).",
+      "",
+      "[trimmed]",
+      "",
+      "**Verdict:** No actionable findings on `5d42290` (no findings does not constitute formal approval).",
+      "",
+      "<!-- antigravity-pr-review:VagishHemmige/usRds:138:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6 -->",
+      ""
+    ]
+  },
+  "gemini_earlier": {
+    "source": "issuecomment-7264641923",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:40:42Z",
+    "body": [
+      "> *Automated review by Antigravity (Gemini) — AI-assisted review note, not formal approval or merge.*",
+      "",
+      "**Scope & policy:** Follow-up review of GitHub PR #138 (`claude/gemini-review-gate` at `b5553dd090bb695e60a87f715c6b13c452f27fa8`).",
+      "",
+      "[trimmed]",
+      "",
+      "**Verdict:** No actionable findings on `b5553dd`.",
+      "",
+      "<!-- antigravity-pr-review:VagishHemmige/usRds:138:b5553dd090bb695e60a87f715c6b13c452f27fa8 -->",
+      ""
+    ]
+  },
+  "reply_with_markers": {
+    "source": "issuecomment-7264846173, with both head markers added (constructed: a reply that carries markers but no heading)",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:59:00Z",
+    "body": [
+      "**Response to the automated reviews of b5553dd (ChatGPT and Gemini)**",
+      "",
+      "Closed PRs (ChatGPT, Should fix): agree. The gate now returns before publishing when the PR is not open.",
+      "[trimmed]",
+      "",
+      "<!-- usrds-automated-review:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6:faee580ae44fb87f6bb8992510d19b348e444140 -->",
+      "<!-- antigravity-pr-review:VagishHemmige/usRds:138:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6 -->",
+      "<!-- claude-pr-review:VagishHemmige/usRds:138:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6 -->"
+    ]
+  },
+  "reply_quoting_reviews": {
+    "source": "constructed from issuecomment-7264863046 and 7264864731: a reply that quotes both reviews, markers included",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:59:30Z",
+    "body": [
+      "> > *Automated review by Antigravity (Gemini) — AI-assisted review note, not formal approval or merge.*",
+      "> > <!-- antigravity-pr-review:VagishHemmige/usRds:138:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6 -->",
+      "",
+      "> **Automated ChatGPT review**",
+      "> <!-- usrds-automated-review:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6:faee580ae44fb87f6bb8992510d19b348e444140 -->",
+      "",
+      "Both reviews of 5d42290 have no findings."
+    ]
+  },
+  "claude_head": {
+    "source": "synthetic: no Claude review in the new format exists yet; modelled on the Gemini heading",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:58:40Z",
+    "body": [
+      "> *Automated review by Claude — AI-assisted review note, not formal approval or merge.*",
+      "",
+      "Scope: `claude/gemini-review-gate @ 5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6` vs `master @ faee580ae44fb87f6bb8992510d19b348e444140`.",
+      "[trimmed]",
+      "",
+      "Verdict: no findings on `5d42290`.",
+      "",
+      "<!-- claude-pr-review:VagishHemmige/usRds:138:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6 -->"
+    ]
+  },
+  "idr_chatgpt_review": {
+    "source": "VagishHemmige/id-inpatient-rounding#19 issuecomment-7898651339 (first line and marker; sha rewritten)",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:58:30Z",
+    "body": [
+      "**ChatGPT review · head `5d42290` against main `faee580`**",
+      "",
+      "[trimmed]",
+      "",
+      "<!-- id-rounding-review:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6:faee580ae44fb87f6bb8992510d19b348e444140 -->"
+    ]
+  },
+  "idr_chatgpt_followup": {
+    "source": "VagishHemmige/id-inpatient-rounding#19 issuecomment-7898834866 (first line and marker; sha rewritten)",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:58:35Z",
+    "body": [
+      "**ChatGPT follow-up · `5d42290` against main `faee580`**",
+      "",
+      "No material findings in this update.",
+      "[trimmed]",
+      "",
+      "<!-- id-rounding-review:5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6:faee580ae44fb87f6bb8992510d19b348e444140 -->"
+    ]
+  },
+  "idr_antigravity_unmarked": {
+    "source": "VagishHemmige/id-inpatient-rounding#19 (Antigravity review in the format used before the gate: no marker; sha rewritten)",
+    "author_association": "OWNER",
+    "created_at": "2026-11-29T23:58:38Z",
+    "body": [
+      "**Antigravity review** · head `5d42290cc2f57165f7cc3d1ac7a1bb44e18f62c6` · base `faee580`",
+      "",
+      "[trimmed]"
+    ]
+  }
+}

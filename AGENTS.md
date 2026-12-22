@@ -62,6 +62,35 @@
 - Use the family name, not the tool's: `claude` for Claude and Claude Code,
   `chatgpt` for ChatGPT and Codex, `gemini` for Gemini and Antigravity.
 
+## Review gate
+
+`.github/workflows/chatgpt-review-gate.yaml` sets three statuses on each
+pull request's head commit: `ChatGPT review`, `Gemini review` and
+`Claude review`. Each stays pending until that assistant's review of that
+exact commit is posted as a PR comment by an account with write access. The
+assistant named in the `pr-author` line is exempt ("Exempt: written by ...").
+Every push needs new reviews.
+
+A review comment counts only if its first line is the heading and one line of
+its own, starting at column one, is exactly the marker. SHAs are the full 40
+characters.
+
+| Assistant | First line | Marker line |
+|---|---|---|
+| ChatGPT | `**ChatGPT review · …**`, `**ChatGPT re-review** · …`, `**ChatGPT follow-up · …**` or `**Automated ChatGPT review**` (bold or a Markdown heading) | `<!-- id-rounding-review:<head sha>:<base sha> -->` |
+| Gemini (Antigravity) | `Automated review by Antigravity (Gemini)` (may be bold, italic or quoted with `>`) | `<!-- antigravity-pr-review:VagishHemmige/id-inpatient-rounding:<PR number>:<head sha> -->` |
+| Claude | `Automated review by Claude` (may be bold, italic or quoted with `>`) | `<!-- claude-pr-review:VagishHemmige/id-inpatient-rounding:<PR number>:<head sha> -->` |
+
+For example, a Claude review of PR 21 at head `0123…cdef` starts with
+`> *Automated review by Claude*` and contains the line
+`<!-- claude-pr-review:VagishHemmige/id-inpatient-rounding:21:0123456789abcdef0123456789abcdef01234567 -->`.
+A reply that quotes a review, a review of an earlier commit, or a marker
+inside a fenced code block or indented (as under a list item) doesn't count.
+After a PR is retargeted (even away and back to the same base), only reviews
+posted later count; push a new commit to get fresh ones.
+The workflow's header comment is the full specification and
+`.github/gate-tests/` tests it (`node --test .github/gate-tests/gate.test.mjs`).
+
 ## Code Review Rules
 
 These apply to automatic reviews by Codex, and to any agent asked to review a

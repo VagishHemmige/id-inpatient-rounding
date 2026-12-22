@@ -120,11 +120,20 @@ def section(width, title, hint_text="", lines=0, extra=None, extra_height=0):
     return out, LABEL_PITCH + extra_height + lines * WRITE_PITCH + CLOSE + PAD
 
 
+def fixed_row(cells, height):
+    """A row whose height is exact, so every renderer lays the page out the same
+    and a page can't spill onto another. Contents are sized to fit inside."""
+    return (
+        f'<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val="{height}" w:hRule="exact"/></w:trPr>'
+        + "".join(cells) + "</w:tr>"
+    )
+
+
 def boxed_row(widths, sections, height=None):
     """One row of side-by-side boxed sections, as (xml, height)."""
     height = height or max(h for _, h in sections)
     cells = [cell(c, w, BOX_BORDER) for w, (c, _) in zip(widths, sections)]
-    return table(widths, [row(cells, height)]), height
+    return table(widths, [fixed_row(cells, height)]), height
 
 
 def gap():
@@ -157,7 +166,7 @@ def front_id():
     line4 = (bold("History from:  ", 13) + box("patient", 13) + box("family", 13) + box("facility", 13)
              + box("collateral needed", 13))
     content = [para(r, line=220) for r in (line1, line2, line3, line4)]
-    return table(w, [row([cell(content, W, BOX_BORDER, shade=SHADE, margins=(30, 70, 20, 50))], ID_FRONT)])
+    return table(w, [fixed_row([cell(content, W, BOX_BORDER, shade=SHADE, margins=(30, 70, 20, 50))], ID_FRONT)])
 
 
 def front():
@@ -216,7 +225,7 @@ def exam(height):
     body = table([left_w, right_w], [row([cell(left, left_w), cell(right, right_w, margins=(20, 20, 20, 50))],
                                          body_h - 60)])
     content = [heading("Exam"), vit, para(line=60), body, para(line=20)]
-    return table([W], [row([cell(content, W, BOX_BORDER)], height)])
+    return table([W], [fixed_row([cell(content, W, BOX_BORDER)], height)])
 
 
 # ---------------------------------------------------------------------------
@@ -225,7 +234,7 @@ def exam(height):
 def back_id():
     runs = (field("Rm", 8) + field("Name", 40) + field("Age", 4) + field("Sex", 3) + field("Consult", 8)
             + bold("Page 2 of 2", 13))
-    return table([W], [row([id_cell(W, runs)], ID_BACK)])
+    return table([W], [fixed_row([id_cell(W, runs)], ID_BACK)])
 
 
 def labs(width):
@@ -268,7 +277,7 @@ def back():
     for xml, _ in rows:
         parts += [xml, gap()]
     parts += [boxed_row([W], [section(W, "Assessment & recommendations", "", plan_lines)], plan_h)[0], gap(),
-              table([W], [row([cell([para(footer, line=220)], W, BOX_BORDER, valign="center")], FOOTER)])]
+              table([W], [fixed_row([cell([para(footer, line=220)], W, BOX_BORDER, valign="center")], FOOTER)])]
     return parts
 
 

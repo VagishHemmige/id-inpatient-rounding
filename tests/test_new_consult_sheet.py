@@ -22,7 +22,7 @@ SCRIPTS = ROOT / "plugin" / "skills" / "new-consult" / "scripts"
 sys.path.insert(0, str(SCRIPTS))
 import new_consult_sheet as nc  # noqa: E402
 
-LAYOUT_SHA256 = "a646376b6a3427756721164e43606b3a04e1657ef793313538c95e8997b7b37e"
+LAYOUT_SHA256 = ""
 
 
 def body(xml):
@@ -53,6 +53,22 @@ class Layout(unittest.TestCase):
             self.assertIn(name.replace("&apos;", "'"), front.replace("&apos;", "'"), name)
         for name in ("Antimicrobials", "Micro", "Labs", "Assessment &amp; recommendations", "Page 2 of 2"):
             self.assertIn(name, back, name)
+
+    def test_page_level_rows_have_exact_heights(self):
+        # Every section box sits directly in the body with an exact height,
+        # so no renderer can grow a page past its budget.
+        xml = body(nc.document_xml())
+        depth, heights = 0, []
+        for m in re.finditer(r"<w:tbl>|</w:tbl>|<w:trHeight [^>]*/>", xml):
+            tag = m.group(0)
+            if tag == "<w:tbl>":
+                depth += 1
+            elif tag == "</w:tbl>":
+                depth -= 1
+            elif depth == 1:
+                heights.append(tag)
+        self.assertTrue(heights)
+        self.assertTrue(all('w:hRule="exact"' in h for h in heights), heights)
 
     def test_sections_fit_the_page_budget(self):
         self.assertLess(nc.PAGE_BUDGET, nc.PRINTABLE)

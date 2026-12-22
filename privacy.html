@@ -219,6 +219,7 @@ ul.task-list li input[type="checkbox"] {
 <p>Wherever you fill it:</p>
 <ul>
 <li>Keep patient lists and filled sheets out of this repository and any other Git repository. The repository’s <code>.gitignore</code> blocks common names such as <code>patients*.json</code> and every <code>.docx</code>, but it is a safety net, not a guarantee.</li>
+<li>Every pull request, and every push to <code>main</code>, runs a data guard (<code>.github/scripts/check_no_patient_data.py</code>, implemented and tested). It fails on patient names that aren’t placeholders such as <code>TESTPATIENT</code>, MRN-like numbers, dates of birth, ages over 89, clinical document formats and images that still carry metadata, in every commit of a pull request, merges included, and in its title and body. Its log names the rule and where it fired, never the matched text. It is a heuristic net too: it can miss real data, so it doesn’t replace keeping data out in the first place.</li>
 <li>Shred printed sheets as your institution requires.</li>
 </ul>
 

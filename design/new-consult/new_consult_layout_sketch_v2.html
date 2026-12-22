@@ -1,0 +1,88 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+body{margin:0;background:#ddd;font-family:Arial,sans-serif;display:flex;gap:30px;padding:40px 30px 30px}
+.page{width:816px;height:1056px;background:#fff;box-sizing:border-box;padding:36px;display:flex;flex-direction:column;gap:5px;position:relative;box-shadow:0 2px 6px #999}
+.cap{position:absolute;top:-28px;left:0;font-weight:bold;font-size:15px}
+.box{border:1.5px solid #222;padding:3px 6px;font-size:10.5px;overflow:hidden;box-sizing:border-box}
+.t{font-weight:bold;font-size:10.5px;text-transform:uppercase;letter-spacing:.3px}
+.h{font-weight:normal;text-transform:none;color:#555;font-size:9.5px;letter-spacing:0}
+.f{font-size:10px;line-height:1.4}              /* sourced chart fact: regular */
+.src{color:#555;font-size:9px}
+.ask{font-style:italic;font-size:10px;line-height:1.4}
+.ask b{font-style:normal}
+.w{border-bottom:1px dotted #888;height:24px;box-sizing:border-box}
+.row{display:flex;gap:5px}
+.hdr{background:#eee}
+.hint{font-size:9px;color:#555;background:#f2f2f2;padding:1px 3px;margin:1px 0}
+.vit{display:flex;gap:0;border:1px solid #444;margin:2px 0;font-size:9.5px}
+.vit div{flex:1;padding:2px 4px;border-right:1px solid #999;height:26px}
+.vit div:first-child{background:#ccc;font-weight:bold}
+.fb{font-size:9px;color:#333}
+.foot{font-size:9px;color:#666;text-align:right}
+svg{display:block}
+</style></head><body>
+
+<div class="page"><div class="cap">FRONT — in the room (v2)</div>
+<div class="box hdr"><div class="row" style="justify-content:space-between"><b>Rm 9-12B · TESTPATIENT, Alpha · 58 · M · Full code</b><span>Admit 12/18 · Consult 12/19 (HD2) · Page 1 of 2</span></div>
+<div>Team: Medicine B, callback x4-0000 · <b>Q:</b> MSSA bacteremia, source? · History from: ☐ patient ☐ family ☐ facility ☐ collateral needed</div></div>
+
+<div class="box" style="height:118px"><div class="t">Key facts to confirm <span class="h">· ✓ confirm, cross out or correct · source in grey</span></div>
+<div class="f">☐ Knee pain ×3 d, no trauma <span class="src">ED 12/18</span></div><div class="w" style="height:16px"></div>
+<div class="f">Fever onset conflicts: "3 d" <span class="src">ED 12/18</span> vs "3 wk" <span class="src">H&amp;P 12/19</span></div>
+<div class="ask"><b>Ask:</b> when did you last feel well? When did the knee last feel normal, relative to the fever?</div><div class="w" style="height:16px"></div>
+<div class="f">☐ Lives with spouse, retired teacher <span class="src">H&amp;P 12/19</span></div></div>
+
+<div class="box" style="height:128px"><div class="t">Patient's own timeline <span class="h">· in their words, in order</span></div>
+<div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div></div>
+
+<div class="row" style="height:104px"><div class="box" style="flex:1"><div class="t">Allergies</div>
+<div class="f">PCN: "rash as child" <span class="src">H&amp;P 12/19</span></div>
+<div class="hint">drug · reaction · when · β-lactams tolerated since</div>
+<div class="ask"><b>Ask:</b> what reaction, at what age, any β-lactam since?</div><div class="w"></div><div class="w"></div></div>
+<div class="box" style="flex:1"><div class="t">Medications <span class="h">· incl. immunosuppression, prophylaxis</span></div><div class="f">metformin, lisinopril <span class="src">H&amp;P 12/19</span></div><div class="w"></div><div class="w"></div><div class="w"></div></div></div>
+
+<div class="row" style="height:92px"><div class="box" style="flex:1"><div class="t">PMH</div><div class="f">T2DM, HTN <span class="src">H&amp;P 12/19</span></div><div class="w"></div><div class="w"></div></div>
+<div class="box" style="flex:1"><div class="t">PSH <span class="h">· implants, recent procedures</span></div><div class="f">L TKA 2019 <span class="src">H&amp;P 12/19</span></div><div class="ask"><b>Ask:</b> recent dental work or procedures? (not documented)</div><div class="w"></div></div></div>
+
+<div class="box" style="height:118px"><div class="t">Social history</div>
+<div class="hint">Travel · Animals/ticks · Water/soil/food · TB/housing/facility · Drugs/IDU · Sex hx · Work · OPAT home support</div>
+<div class="ask"><b>Ask:</b> injection drug use, travel, animals: not documented</div>
+<div class="w"></div><div class="w"></div><div class="w"></div></div>
+
+<div class="row" style="height:66px"><div class="box" style="flex:2"><div class="t">ROS</div><div class="w"></div><div class="w"></div></div>
+<div class="box" style="flex:1"><div class="t">Vaccines · prior HIV / hep tests</div><div class="w"></div><div class="w"></div></div></div>
+<div class="box" style="height:22px"><span class="t">Family history</span> <span class="h">(one line)</span></div>
+
+<div class="box" style="flex:1"><div class="t">Exam</div>
+<div class="vit"><div>Tmax</div><div>T</div><div>HR</div><div>BP</div><div>RR</div><div>SpO₂ / O₂</div><div>date / time</div></div>
+<div class="row" style="height:100%"><div style="flex:3"><div class="hint">Gen · HEENT · CV · Pulm · Abd · Neuro · slash normals, write abnormals</div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div></div>
+<div style="flex:2;display:flex;flex-direction:column;gap:3px"><div class="box" style="border-width:1px"><span class="t">Lines</span> <span class="f">L arm PIV 12/18</span> <span class="src">nursing</span></div>
+<div class="box" style="flex:1;border-style:dashed;border-width:1px"><div class="t">Wound · skin · joint · line site · sketch</div><div class="h">size, erythema, drainage, probe-to-bone</div></div></div></div></div>
+<div class="foot">Regular text = from the notes (source in grey) · <i><b>Ask:</b></i> = generated prompt · dotted lines ≈ 6.5 mm · all data fictional</div>
+</div>
+
+<div class="page"><div class="cap">BACK — outside the room (v2)</div>
+<div class="box hdr"><div class="row" style="justify-content:space-between"><b>Rm 9-12B · TESTPATIENT, Alpha · 58 · M</b><span>Consult 12/19 · Page 2 of 2</span></div></div>
+
+<div class="box" style="height:150px"><div class="t">Antimicrobials <span class="h">· dated doses; first-dose times when before cultures</span></div>
+<div class="f">12/18 21:40 cefazolin 2 g ×1 (ED) <b>— before BCx drawn 22:15</b> <span class="src">MAR, lab</span></div>
+<div class="f">12/18–12/19 vancomycin 1.5 g q12h (stopped) <span class="src">MAR</span></div>
+<div class="f">12/19 → cefazolin 2 g q8h <span class="src">MAR</span></div>
+<div class="w"></div><div class="w"></div><div class="w"></div></div>
+
+<div class="row" style="height:215px"><div class="box" style="flex:3"><div class="t">Micro</div>
+<div class="f">12/18 22:15 BCx 2/2: MSSA (cefazolin S) <span class="src">lab</span></div><div class="f">12/19 BCx ×2: pending <span class="src">lab</span></div><div class="f">Prior resistant organisms: none documented</div>
+<div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div></div>
+<div class="box" style="flex:2"><div class="t">Labs <span class="h">· today (baseline)</span></div>
+<svg width="300" height="62" viewBox="0 0 300 62" font-size="9" font-family="Arial"><g stroke="#333" fill="none"><path d="M5 30 H125 M45 8 V52 M85 8 V52 M125 30 L138 8 M125 30 L138 52"/><path transform="translate(22,0)" d="M160 30 L175 10 M160 30 L175 50 M175 10 H235 M175 50 H235 M235 10 L250 30 L235 50 M175 10 V50 M235 10 V50" /></g>
+<text x="12" y="24">Na</text><text x="52" y="24">Cl</text><text x="92" y="24">BUN</text><text x="12" y="44">K</text><text x="52" y="44">CO₂</text><text x="92" y="44">Cr 1.6</text><text x="131" y="34">Glu</text>
+<text x="150" y="34">WBC</text><text x="218" y="34">Hgb</text><text x="276" y="34">Plt</text><text x="218" y="22">Hct</text></svg>
+<div class="f">Cr 1.6 (base 0.9) · CRP · ESR · PCT · lactate</div><div class="f">ANC · CrCl · LFTs (base) · A1c · CD4</div><div class="f">Levels:</div><div class="w"></div></div></div>
+
+<div class="box" style="height:92px"><div class="t">Imaging · OR · pathology</div><div class="f">12/18 L knee XR: effusion, prosthesis intact <span class="src">radiology</span></div><div class="w"></div><div class="w"></div></div>
+
+<div class="box" style="flex:1"><div class="t">Assessment &amp; recommendations</div>
+<div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div><div class="w"></div></div>
+
+<div class="box"><div class="row" style="justify-content:space-between"><span>☐ Discussed with team &nbsp; ☐ Isolation &nbsp; ☐ OPAT &nbsp; ☐ Clinic f/u &nbsp; ☐ Sign off</span><span>Billing: __________ &nbsp;☐ G</span></div></div>
+<div class="foot">Rough sketch for layout only · proportions approximate · all data fictional</div>
+</div></body></html>

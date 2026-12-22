@@ -57,7 +57,9 @@ the [Install page](https://vagishhemmige.github.io/id-inpatient-rounding/install
 | `.github/` | Checks every pull request, publishes the website, and builds release files |
 
 `plugin/skills/rounding-sheet/scripts/rounding_sheet.py` is the source of truth
-for the layout. Generated `.docx` files are never committed: pushing a version
+for the layout, with the parts the planned new-consult sheet will share
+(fonts, line heights, lab diagrams, the Word package) in `sheet_common.py`
+beside it. Generated `.docx` files are never committed: pushing a version
 tag such as `v0.1.0` builds the blank sheet and a fictional sample and attaches
 them to a GitHub release.
 

@@ -78,8 +78,10 @@ the JSON, and prints blank for handwriting on rounds.
 
 ## Changing the layout
 
-The layout constants (font sizes, line heights, lines per section, column
-grid, page margins) are at the top of `scripts/rounding_sheet.py`. After a change, rebuild
+The sheet's layout constants (lines per section, column grid, page margins)
+are at the top of `scripts/rounding_sheet.py`. Fonts, line heights, the lab
+diagrams and the Word package are in `scripts/sheet_common.py`, which the
+script imports from the same folder; keep the two files together. After a change, rebuild
 the blank template, render it, and check that the page still holds three
 blocks. In the repository, a layout change also updates the layout fingerprint
 in `tests/test_rounding_sheet.py`.

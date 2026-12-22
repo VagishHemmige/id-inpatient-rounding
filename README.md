@@ -6,7 +6,13 @@ plugin for Claude, ChatGPT/Codex and Gemini.
 The first tool is the **daily rounding sheet**: one Letter page with three
 patient blocks (header, typed background, vitals and lab fishbones, micro,
 imaging and recs). Print it blank, or ask the assistant to fill one block per
-patient from your list. History and physical (H&P) templates are planned next.
+patient from your list.
+
+A **new-consult sheet** is in progress (experimental, blank only): one Letter
+sheet printed on both sides, with the bedside history and exam on the front
+and data, assessment and recommendations on the back. Filling it from prior
+notes is planned. The design is in
+[issue #22](https://github.com/VagishHemmige/id-inpatient-rounding/issues/22).
 
 **Website:** https://vagishhemmige.github.io/id-inpatient-rounding
 
@@ -29,6 +35,9 @@ Or build it yourself with Python 3.8 or later and nothing else installed:
 python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out ID_rounding_sheet.docx
 python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py \
   --data plugin/skills/rounding-sheet/examples/sample_patients.json --out sample.docx
+
+# Experimental: the blank two-sided new-consult sheet
+python3 plugin/skills/new-consult/scripts/new_consult_sheet.py --out ID_new_consult_sheet.docx
 ```
 
 ## Install the plugin
@@ -57,9 +66,10 @@ the [Install page](https://vagishhemmige.github.io/id-inpatient-rounding/install
 | `.github/` | Checks every pull request, publishes the website, and builds release files |
 
 `plugin/skills/rounding-sheet/scripts/rounding_sheet.py` is the source of truth
-for the layout, with the parts the planned new-consult sheet will share
-(fonts, line heights, lab diagrams, the Word package) in `sheet_common.py`
-beside it. Generated `.docx` files are never committed: pushing a version
+for the daily sheet's layout, and `plugin/skills/new-consult/scripts/new_consult_sheet.py`
+for the new-consult sheet's. The parts they share (fonts, line heights, lab
+diagrams, the Word package) are in `sheet_common.py`. Each skill keeps its own
+identical copy so it can be installed alone; a test fails if the copies differ. Generated `.docx` files are never committed: pushing a version
 tag such as `v0.1.0` builds the blank sheet and a fictional sample and attaches
 them to a GitHub release.
 

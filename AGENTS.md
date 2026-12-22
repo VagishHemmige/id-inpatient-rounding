@@ -14,6 +14,11 @@
   heights, lab diagrams and the Word package are shared in `sheet_common.py`
   beside it), render the blank sheet and look at it, then update
   `LAYOUT_SHA256` in `tests/test_rounding_sheet.py` with the hash the failing test prints.
+  The new-consult sheet works the same way with
+  `plugin/skills/new-consult/scripts/new_consult_sheet.py` and
+  `tests/test_new_consult_sheet.py`. Each skill has its own copy of
+  `sheet_common.py`; change every copy together (`tests/test_shared_copies.py`
+  checks).
 - **Standard library only.** The script must run with plain Python 3.8+ so it
   works in Claude, ChatGPT and Gemini sandboxes without installing anything.
 - **Versions.** When the version changes, change it in all four manifests

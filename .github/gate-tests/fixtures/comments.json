@@ -85,7 +85,7 @@
     ]
   },
   "reply_quoting_reviews": {
-    "source": "constructed from issuecomment-7264863046 and 7264864731: a reply that quotes both reviews, markers included",
+    "source": "constructed from issuecomment-7264863046 and issuecomment-7264864731: a reply that quotes both reviews, markers included",
     "author_association": "OWNER",
     "created_at": "2026-11-29T23:59:30Z",
     "body": [

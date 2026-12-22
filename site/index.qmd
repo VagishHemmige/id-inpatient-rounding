@@ -12,7 +12,7 @@ author: "Vagish Hemmige"
 
 ID Inpatient Rounding is a plugin for Claude, ChatGPT/Codex and Gemini. A plugin is a set of instructions, and here a small script, that the assistant uses when a task calls for them, so the result is the same every time.
 
-Its first tool is the **daily rounding sheet**: one Letter page with three patient blocks, laid out for an ID consult service. You can print it blank, or ask the assistant to fill one block per patient from your list. History and physical (H&P) templates are planned next.
+Its first tool is the **daily rounding sheet**: one Letter page with three patient blocks, laid out for an ID consult service. You can print it blank, or ask the assistant to fill one block per patient from your list. A two-sided **new-consult sheet** is in progress: the blank sheet can be built from the repository (experimental), and filling it from prior notes is planned. The design is in [issue #22](https://github.com/VagishHemmige/id-inpatient-rounding/issues/22).
 
 ![The blank sheet, one page of three patient blocks](images/blank-sheet.png){width=70% fig-alt="A Letter page with three identical patient blocks. Each block has a header row for room, name, age, code status and billing, then three columns: background on the left, vitals and labs with fishbone diagrams in the middle, and micro, imaging and recommendations on the right."}
 

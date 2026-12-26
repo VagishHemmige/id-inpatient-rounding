@@ -2,10 +2,13 @@
 """Shared parts for the ID sheets: typography, text measurement, WordprocessingML
 helpers, lab diagrams and the Word package.
 
-The daily rounding sheet (rounding_sheet.py) uses this module, and the planned
-new-consult sheet will use the same one (issue #22), so both print with the
-same fonts, line heights, lab diagrams and package. Layout that belongs to one
-sheet (page grid, sections, lines per section) stays in that sheet's script.
+The daily rounding sheet (rounding-sheet/scripts/rounding_sheet.py) and the
+new-consult sheet (new-consult/scripts/new_consult_sheet.py) both use this
+module, so they print with the same fonts, line heights, lab diagrams and
+package. Each skill carries its own identical copy, because a skill can be
+installed on its own; tests/test_shared_copies.py fails if the copies differ,
+so change both together. Layout that belongs to one sheet (page grid,
+sections, lines per section) stays in that sheet's script.
 
 Standard library only, Python 3.8+. It is imported, not run.
 """

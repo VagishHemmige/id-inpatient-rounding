@@ -37,3 +37,4 @@ jobs:
           python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py --out "$RUNNER_TEMP/blank.docx"
           python3 plugin/skills/rounding-sheet/scripts/rounding_sheet.py \
             --data plugin/skills/rounding-sheet/examples/sample_patients.json --out "$RUNNER_TEMP/sample.docx"
+          python3 plugin/skills/new-consult/scripts/new_consult_sheet.py --out "$RUNNER_TEMP/new_consult.docx"
